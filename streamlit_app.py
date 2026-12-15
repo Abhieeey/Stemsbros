@@ -192,6 +192,17 @@ CLASS_CONFIG = {
         ],
         "track": "Clinical Psychology, Organizational Behavior & Counseling",
     },
+    "B.Sc Computer Science":{
+        "table": "bsc_computer_science",
+        "prefix": "MO25BSCR",
+        "year": "2nd year",
+        "subjects": [
+            ("dmp_bsc", "Major I - Digital & microprocessor", 50),
+            ("cpp_bsc", "Major II - CPP Programming", 50),
+            ("math_bsc", "Minor I - Mathematics ", 70),
+            ("stat_bsc", "Minor II - Statistics ", 50),
+            ("mdc_bsc", "Mdc - Mdc ", 50),
+            ("vac_bsc", "Vac - R programming ", 50),
 }
 
 SEM1_2_PAPERS = [
