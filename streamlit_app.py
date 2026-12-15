@@ -203,6 +203,9 @@ CLASS_CONFIG = {
             ("stat_bsc", "Minor II - Statistics ", 50),
             ("mdc_bsc", "Mdc - Mdc ", 50),
             ("vac_bsc", "Vac - R programming ", 50),
+        ],
+        "track": "Engineering, devops & engineering ",
+    },    
 }
 
 SEM1_2_PAPERS = [
