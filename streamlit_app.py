@@ -998,6 +998,12 @@ def inject_theme_css(active_page: str, mode: str) -> None:
         footer_bg = "linear-gradient(155deg, rgba(22,56,50,0.88) 0%, rgba(11,43,38,0.94) 100%)"
         accent_color, shadow_col = "#8EB69B", "rgba(0,0,0,0.65)"
 
+    student_login_input_bg = "#0B2B26" if mode != "light" else input_bg
+    student_login_input_fg = "#E3F3E6" if mode != "light" else input_text_col
+    student_login_placeholder = "#8EB69B" if mode != "light" else placeholder_col
+    student_login_button_bg = "#235347" if mode != "light" else cta_bg
+    student_login_button_fg = "#FFFFFF" if mode != "light" else cta_fg
+
     st.markdown(
         f"""
         <style>
@@ -1389,6 +1395,50 @@ def inject_theme_css(active_page: str, mode: str) -> None:
         [data-testid="stFormSubmitButton"] button, [data-testid="stFormSubmitButton"] button *,
         button[kind="primary"], button[kind="primary"] *,
         [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] * {{ color: {cta_fg} !important; }}
+        /* Student Login only: correct dark-theme fields and submit button.
+           These selectors intentionally do not affect other pages. */
+        .st-key-student_bento_panel [data-testid="stTextInput"] input,
+        .st-key-student_bento_panel div[data-baseweb="input"],
+        .st-key-student_bento_panel div[data-baseweb="base-input"] {{
+            background-color: {student_login_input_bg} !important;
+            color: {student_login_input_fg} !important;
+            -webkit-text-fill-color: {student_login_input_fg} !important;
+            border-color: {input_border} !important;
+        }}
+        .st-key-student_bento_panel [data-testid="stTextInput"] input::placeholder,
+        .st-key-student_bento_panel div[data-baseweb="input"] input::placeholder,
+        .st-key-student_bento_panel div[data-baseweb="base-input"] input::placeholder {{
+            color: {student_login_placeholder} !important;
+            -webkit-text-fill-color: {student_login_placeholder} !important;
+            opacity: 1 !important;
+        }}
+        .st-key-student_bento_panel [data-testid="stTextInput"] input:-webkit-autofill,
+        .st-key-student_bento_panel [data-testid="stTextInput"] input:-webkit-autofill:hover,
+        .st-key-student_bento_panel [data-testid="stTextInput"] input:-webkit-autofill:focus {{
+            -webkit-box-shadow: 0 0 0 1000px {student_login_input_bg} inset !important;
+            -webkit-text-fill-color: {student_login_input_fg} !important;
+            caret-color: {student_login_input_fg} !important;
+        }}
+        .st-key-student_bento_panel [data-testid="InputInstructions"] {{
+            display: none !important;
+        }}
+        .st-key-student_bento_panel [data-testid="stFormSubmitButton"] button,
+        .st-key-student_bento_panel [data-testid="stFormSubmitButton"] button:hover,
+        .st-key-student_bento_panel [data-testid="stFormSubmitButton"] button:focus,
+        .st-key-student_bento_panel [data-testid="stFormSubmitButton"] button:active {{
+            background: {student_login_button_bg} !important;
+            background-color: {student_login_button_bg} !important;
+            color: {student_login_button_fg} !important;
+            -webkit-text-fill-color: {student_login_button_fg} !important;
+            border: 1px solid {student_login_button_bg} !important;
+            opacity: 1 !important;
+            box-shadow: none !important;
+        }}
+        .st-key-student_bento_panel [data-testid="stFormSubmitButton"] button *,
+        .st-key-student_bento_panel [data-testid="stFormSubmitButton"] button p {{
+            color: {student_login_button_fg} !important;
+            -webkit-text-fill-color: {student_login_button_fg} !important;
+        }}
         /* Student Login submit button: keep contrast correct in both themes */
         .st-key-student_bento_panel [data-testid="stFormSubmitButton"] button,
         .st-key-student_bento_panel [data-testid="stFormSubmitButton"] button:hover,
@@ -2051,7 +2101,7 @@ elif st.session_state.page == "Student Login":
                         st.altair_chart(bar_chart, **stretch_kw(st.altair_chart))
 
                         # Pie Chart (Fixed: uses pie_stroke instead of undefined app_bg)
-                        st.markdown("##### 💿 Efficiency & Subject Share")
+                        st.markdown("##### 🥧 Efficiency & Subject Share")
                         pie_df = perf_df.copy()
                         tot_sum = pie_df["Marks"].sum()
                         pie_df["Share %"] = ((pie_df["Marks"] / tot_sum) * 100).round(1) if tot_sum > 0 else 0.0
