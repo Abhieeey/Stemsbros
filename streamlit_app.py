@@ -1208,18 +1208,34 @@ def inject_theme_css(active_page: str, mode: str) -> None:
         .pin-meta {{ font-size: 0.76rem; color: {text_muted}; margin-bottom: 8px; }}
         .pin-score-pill {{ display: inline-block; background: {cta_bg}; color: {cta_fg}; border-radius: 999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; }}
 
-        /* Mobile-friendly College & Department Topper cards */
-        @media (max-width: 640px) {{
+        /* Responsive zig-zag College & Department Topper cards.
+           Keep the pinned-card design on phones while preventing horizontal clipping. */
+        @media (max-width: 800px) {{
             .topper-flight-stage {{
-                max-width: 100%; padding: 14px 4px 8px; margin: 0 auto;
-                overflow: hidden;
+                width: 100%; max-width: 100%; padding: 22px 0 14px; margin: 0 auto;
+                overflow: visible; box-sizing: border-box;
             }}
-            .flight-path-svg, #stems-paper-plane {{ display: none !important; }}
-            .pin-card-wrap, .pin-card-wrap.pin-hero,
-            .pin-card-wrap.pin-right, .pin-card-wrap.pin-left {{
-                width: 100% !important; max-width: 100% !important;
-                margin: 0 0 16px 0 !important; left: auto !important;
-                transform: none !important; box-sizing: border-box;
+            .flight-path-svg {{
+                display: block !important; width: 96%; height: calc(100% - 70px);
+                top: 54px; opacity: .32;
+            }}
+            #stems-paper-plane {{
+                display: block !important; width: 42px; height: 42px;
+                margin-left: -21px; top: 0; opacity: .9;
+            }}
+            .pin-card-wrap {{
+                width: 78% !important; max-width: 78% !important;
+                margin-bottom: 28px !important; box-sizing: border-box;
+            }}
+            .pin-card-wrap.pin-hero {{
+                width: 88% !important; max-width: 88% !important;
+                margin: 0 auto 34px auto !important; transform: rotate(-1deg) !important;
+            }}
+            .pin-card-wrap.pin-right {{
+                margin-left: 18% !important; transform: rotate(1.8deg) !important;
+            }}
+            .pin-card-wrap.pin-left {{
+                margin-left: 2% !important; transform: rotate(-1.8deg) !important;
             }}
             .pin-card-outer {{ width: 100%; box-sizing: border-box; padding: 8px; border-radius: 18px; }}
             .pin-card-inner {{ padding: 15px 14px; border-radius: 13px; }}
@@ -1228,6 +1244,12 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             .pin-stu {{ font-size: .94rem; overflow-wrap: anywhere; }}
             .pin-meta {{ font-size: .72rem; line-height: 1.5; overflow-wrap: anywhere; }}
             .pin-score-pill {{ font-size: .75rem; white-space: normal; }}
+        }}
+        @media (max-width: 380px) {{
+            .pin-card-wrap {{ width: 84% !important; max-width: 84% !important; }}
+            .pin-card-wrap.pin-right {{ margin-left: 14% !important; }}
+            .pin-card-inner {{ padding: 13px 11px; }}
+            .pin-meta {{ font-size: .68rem; }}
         }}
 
         /* Home Footer (Above College Outline) */
