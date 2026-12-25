@@ -1198,14 +1198,14 @@ def inject_theme_css(active_page: str, mode: str) -> None:
 
         /* Topper Zig-Zag Pinned Stage & Flying Paper Plane */
         .topper-flight-stage {{
-            position: relative; z-index: 2; width: 100%; max-width: 1080px;
-            margin: 0 auto; padding: 64px 24px 58px 24px;
-            box-sizing: border-box; overflow: visible;
+            position: relative; z-index: 2; width: 100%; max-width: 1120px;
+            margin: 0 auto; padding: 100px 28px 110px 28px;
+            box-sizing: border-box; overflow: visible; min-height: 620px;
         }}
         .flight-path-svg {{
-            position: absolute; top: 112px; left: 50%; transform: translateX(-50%);
-            width: 88%; height: calc(100% - 170px); pointer-events: none; z-index: 1;
-            color: {accent_color}; opacity: 0.56; overflow: visible;
+            position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
+            width: 96%; height: calc(100% - 120px); pointer-events: none; z-index: 1;
+            color: {accent_color}; opacity: 0.68; overflow: visible;
         }}
         #stems-paper-plane {{
             position: absolute; top: 0; left: 50%; width: 66px; height: 66px;
@@ -1229,15 +1229,16 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             }}
         }}
 
-        .pin-card-wrap {{ position: relative; z-index: 3; width: 47%; margin-bottom: 58px; }}
-        .pin-card-wrap.pin-hero {{ width: 72%; margin: 0 auto 58px auto; transform: rotate(0deg); }}
-        /* Side cards lean toward the centre dotted flight path by exactly 25 degrees. */
+        .pin-card-wrap {{ position: relative; z-index: 3; width: 46%; margin-bottom: 112px; }}
+        /* Hanging roadmap tags: each card leans inward toward the dotted route. */
+        .pin-card-wrap.pin-hero {{ width: 46%; margin: 0 0 112px 52%; transform: rotate(-25deg); transform-origin: 50% 0%; }}
         .pin-card-wrap.pin-right {{ margin-left: 52%; transform: rotate(-25deg); transform-origin: 50% 0%; }}
-        .pin-card-wrap.pin-left {{ margin-left: 1%; transform: rotate(25deg); transform-origin: 50% 0%; }}
+        .pin-card-wrap.pin-left {{ margin-left: 2%; transform: rotate(25deg); transform-origin: 50% 0%; }}
         .pin-card-outer {{ position: relative; background: {pin_outer_bg}; border: 1px solid {card_border}; border-radius: 22px; padding: 10px; box-shadow: 0 22px 48px {shadow_col}; }}
-        .pin-grommet {{ position: relative; z-index: 4; width: 20px; height: 20px; margin: 0 auto 9px auto; border-radius: 999px; background: radial-gradient(circle at 35% 35%, #8EB69B 0 12%, #5b6d63 28%, #051F20 76%); border: 2.5px solid #8EB69B; box-shadow: inset 0 2px 3px rgba(0,0,0,0.7), 0 2px 4px rgba(0,0,0,0.2); }}
-        .pin-card-wrap.pin-right .pin-grommet {{ margin-left: 12%; margin-right: auto; }}
-        .pin-card-wrap.pin-left .pin-grommet {{ margin-left: auto; margin-right: 12%; }}
+        .pin-grommet {{ position: relative; z-index: 4; width: 22px; height: 22px; margin: 0 auto 12px auto; border-radius: 999px; background: radial-gradient(circle, #061b1a 0 38%, #8EB69B 42% 57%, #315c4c 62% 100%); border: 2px solid #8EB69B; box-shadow: 0 3px 9px rgba(0,0,0,.32); }}
+        /* The pin sits on the inner edge so the dotted route meets its centre. */
+        .pin-card-wrap.pin-right .pin-grommet {{ margin-left: 9%; margin-right: auto; }}
+        .pin-card-wrap.pin-left .pin-grommet {{ margin-left: auto; margin-right: 9%; }}
         .pin-card-wrap.pin-right .pin-grommet::after, .pin-card-wrap.pin-left .pin-grommet::after {{
             content: ""; position: absolute; width: 0; height: 0; top: 5px;
             border-top: 5px solid transparent; border-bottom: 5px solid transparent;
@@ -1257,34 +1258,34 @@ def inject_theme_css(active_page: str, mode: str) -> None:
            Keep the pinned-card design on phones while preventing horizontal clipping. */
         @media (max-width: 800px) {{
             .topper-flight-stage {{
-                width: 100%; max-width: 100%; padding: 46px 0 34px; margin: 0 auto;
-                overflow: visible; box-sizing: border-box;
+                width: 100%; max-width: 100%; padding: 76px 0 70px; margin: 0 auto;
+                overflow: visible; box-sizing: border-box; min-height: 0;
             }}
             .flight-path-svg {{
-                display: block !important; width: 100%; height: calc(100% - 100px);
-                top: 72px; opacity: .42;
+                display: block !important; width: 100%; height: calc(100% - 90px);
+                top: 42px; opacity: .55;
             }}
             #stems-paper-plane {{
                 display: block !important; width: 42px; height: 42px;
                 margin-left: -21px; top: 0; opacity: .9;
             }}
             .pin-card-wrap {{
-                width: 76% !important; max-width: 76% !important;
-                margin-bottom: 48px !important; box-sizing: border-box;
+                width: 78% !important; max-width: 78% !important;
+                margin-bottom: 88px !important; box-sizing: border-box;
             }}
             .pin-card-wrap.pin-hero {{
-                width: 88% !important; max-width: 88% !important;
-                margin: 0 auto 48px auto !important; transform: rotate(0deg) !important;
+                width: 78% !important; max-width: 78% !important;
+                margin: 0 0 88px 22% !important; transform: rotate(-25deg) !important; transform-origin: 50% 0% !important;
             }}
             .pin-card-wrap.pin-right {{
                 margin-left: 22% !important; transform: rotate(-25deg) !important; transform-origin: 50% 0% !important;
             }}
             .pin-card-wrap.pin-left {{
-                margin-left: 2% !important; transform: rotate(25deg) !important; transform-origin: 50% 0% !important;
+                margin-left: 0% !important; transform: rotate(25deg) !important; transform-origin: 50% 0% !important;
             }}
             .pin-card-outer {{ width: 100%; box-sizing: border-box; padding: 8px; border-radius: 18px; }}
-            .pin-card-wrap.pin-right .pin-grommet {{ margin-left: 12%; margin-right: auto; }}
-            .pin-card-wrap.pin-left .pin-grommet {{ margin-left: auto; margin-right: 12%; }}
+            .pin-card-wrap.pin-right .pin-grommet {{ margin-left: 9%; margin-right: auto; }}
+            .pin-card-wrap.pin-left .pin-grommet {{ margin-left: auto; margin-right: 9%; }}
             .pin-card-inner {{ padding: 15px 14px; border-radius: 13px; }}
             .pin-num {{ font-size: .75rem; line-height: 1.4; }}
             .pin-dept {{ font-size: .98rem; overflow-wrap: anywhere; }}
@@ -1293,8 +1294,8 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             .pin-score-pill {{ font-size: .75rem; white-space: normal; }}
         }}
         @media (max-width: 380px) {{
-            .pin-card-wrap {{ width: 84% !important; max-width: 84% !important; }}
-            .pin-card-wrap.pin-right {{ margin-left: 14% !important; }}
+            .pin-card-wrap {{ width: 82% !important; max-width: 82% !important; }}
+            .pin-card-wrap.pin-right, .pin-card-wrap.pin-hero {{ margin-left: 18% !important; }}
             .pin-card-inner {{ padding: 13px 11px; }}
             .pin-meta {{ font-size: .68rem; }}
         }}
@@ -1720,7 +1721,7 @@ if st.session_state.page == "Home":
     pin_cards_html = []
     if overall_topper:
         pin_cards_html.append(
-            f'<div id="topper-card-start" class="pin-card-wrap pin-hero">'
+            f'<div id="topper-card-start" class="pin-card-wrap pin-hero pin-right">'
             f'<div class="pin-card-outer"><div class="pin-grommet"></div>'
             f'<div class="pin-card-inner">{HALFTONE_BG_SVG}<div class="pin-content">'
             f'<div class="pin-num">🏆 00 &bull; OVERALL COLLEGE TOPPER</div>'
@@ -1754,7 +1755,7 @@ if st.session_state.page == "Home":
 
     total_cls_top = len(unique_department_toppers)
     for idx, topper in enumerate(unique_department_toppers, start=1):
-        side_cls = "pin-right" if idx % 2 == 1 else "pin-left"
+        side_cls = "pin-left" if idx % 2 == 1 else "pin-right"
         end_attr = ' id="topper-card-end"' if idx == total_cls_top else (
             ' id="topper-card-start"' if (not overall_topper and idx == 1) else ""
         )
@@ -1772,7 +1773,7 @@ if st.session_state.page == "Home":
 
     curved_trail_svg = (
         '<svg viewBox="0 0 600 1000" preserveAspectRatio="none" class="flight-path-svg">'
-        '<path d="M300,10 C470,90 480,170 300,240 C120,310 120,390 300,470 C470,540 470,640 300,710 C130,780 130,880 300,975" '
+        '<path d="M336,10 C380,75 380,145 264,225 C220,295 220,365 336,445 C380,515 380,585 264,665 C220,735 220,825 336,990" '
         'fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="10 10" stroke-linecap="round"/>'
         '</svg>'
     )
