@@ -1219,13 +1219,13 @@ def inject_theme_css(active_page: str, mode: str) -> None:
         /* Topper Zig-Zag Pinned Stage & Flying Paper Plane */
         .topper-flight-stage {{
             position: relative; z-index: 2; width: 100%; max-width: 1120px;
-            margin: 0 auto; padding: 100px 28px 110px 28px;
-            box-sizing: border-box; overflow: visible; min-height: 620px;
+            margin: 0 auto; padding: 130px 28px 150px 28px;
+            box-sizing: border-box; overflow: visible; min-height: 760px;
         }}
         .flight-path-svg {{
-            position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
-            width: 96%; height: calc(100% - 120px); pointer-events: none; z-index: 1;
-            color: {accent_color}; opacity: 0.68; overflow: visible;
+            position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+            width: 100%; height: calc(100% - 140px); pointer-events: none; z-index: 1;
+            color: {accent_color}; opacity: 0.72; overflow: visible;
         }}
         #stems-paper-plane {{
             position: absolute; top: 0; left: 50%; width: 66px; height: 66px;
@@ -1249,41 +1249,50 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             }}
         }}
 
-        .pin-card-wrap {{ position: relative; z-index: 3; width: 46%; margin-bottom: 112px; }}
-        /* Hanging roadmap tags: each card leans inward toward the dotted route. */
-        .pin-card-wrap.pin-hero {{ width: 46%; margin: 0 0 112px 52%; transform: rotate(-25deg); transform-origin: 50% 0%; }}
-        .pin-card-wrap.pin-right {{ margin-left: 52%; transform: rotate(-25deg); transform-origin: 50% 0%; }}
-        .pin-card-wrap.pin-left {{ margin-left: 2%; transform: rotate(25deg); transform-origin: 50% 0%; }}
-        .pin-card-outer {{ position: relative; background: {pin_outer_bg}; border: 1px solid {card_border}; border-radius: 22px; padding: 10px; box-shadow: 0 22px 48px {shadow_col}; }}
-        .pin-grommet {{ position: relative; z-index: 4; width: 22px; height: 22px; margin: 0 auto 12px auto; border-radius: 999px; background: radial-gradient(circle, #061b1a 0 38%, #8EB69B 42% 57%, #315c4c 62% 100%); border: 2px solid #8EB69B; box-shadow: 0 3px 9px rgba(0,0,0,.32); }}
-        /* The pin sits on the inner edge so the dotted route meets its centre. */
-        .pin-card-wrap.pin-right .pin-grommet {{ margin-left: 9%; margin-right: auto; }}
-        .pin-card-wrap.pin-left .pin-grommet {{ margin-left: auto; margin-right: 9%; }}
-        .pin-card-wrap.pin-right .pin-grommet::after, .pin-card-wrap.pin-left .pin-grommet::after {{
-            content: ""; position: absolute; width: 0; height: 0; top: 5px;
-            border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+        .pin-card-wrap {{ position: relative; z-index: 3; width: 42%; margin-bottom: 145px; }}
+        /* First student (Overall Topper) stays flat; others tilt 10° inward toward the wavy line. */
+        .pin-card-wrap.pin-hero {{
+            width: 72%; max-width: 760px; margin: 0 auto 145px auto;
+            transform: rotate(0deg); transform-origin: 50% 0%;
         }}
-        .pin-card-wrap.pin-right .pin-grommet::after {{ left: -13px; border-right: 10px solid #8EB69B; }}
-        .pin-card-wrap.pin-left .pin-grommet::after {{ right: -13px; border-left: 10px solid #8EB69B; }}
-        .pin-card-inner {{ position: relative; background: {pin_inner_bg}; border-radius: 15px; padding: 18px 20px; overflow: hidden; border: 1px solid {glass_border}; }}
+        .pin-card-wrap.pin-right {{
+            margin-left: 36%; transform: rotate(-10deg); transform-origin: 50% 0%;
+        }}
+        .pin-card-wrap.pin-left {{
+            margin-left: 22%; transform: rotate(10deg); transform-origin: 50% 0%;
+        }}
+        .pin-card-outer {{
+            position: relative; background: {pin_outer_bg}; border: 1px solid {card_border};
+            border-radius: 22px; padding: 12px; box-shadow: 0 22px 48px {shadow_col};
+        }}
+        /* Pin point strictly centered at the top of every card so it sits on the wavy line. */
+        .pin-grommet {{
+            position: relative; z-index: 4; width: 24px; height: 24px;
+            margin: 0 auto 14px auto !important; border-radius: 999px;
+            background: radial-gradient(circle, #061b1a 0 38%, #8EB69B 42% 57%, #315c4c 62% 100%);
+            border: 2px solid #8EB69B; box-shadow: 0 3px 9px rgba(0,0,0,.32);
+        }}
+        .pin-card-inner {{
+            position: relative; background: {pin_inner_bg}; border-radius: 15px;
+            padding: 24px 26px; overflow: hidden; border: 1px solid {glass_border};
+        }}
         .halftone-bg-svg {{ position: absolute; inset: 0; width: 100%; height: 100%; color: {halftone_col}; opacity: 0.13; pointer-events: none; z-index: 0; }}
         .pin-content {{ position: relative; z-index: 2; }}
-        .pin-num {{ font-size: 0.85rem; font-weight: 800; color: {accent_color}; letter-spacing: 0.04em; margin-bottom: 2px; }}
-        .pin-dept {{ font-size: 1.05rem; font-weight: 800; color: {text_main}; margin-bottom: 4px; }}
-        .pin-stu {{ font-size: 0.96rem; font-weight: 700; color: {text_main}; }}
-        .pin-meta {{ font-size: 0.76rem; color: {text_muted}; margin-bottom: 8px; }}
-        .pin-score-pill {{ display: inline-block; background: {cta_bg}; color: {cta_fg}; border-radius: 999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; }}
+        .pin-num {{ font-size: 0.85rem; font-weight: 800; color: {accent_color}; letter-spacing: 0.04em; margin-bottom: 4px; }}
+        .pin-dept {{ font-size: 1.08rem; font-weight: 800; color: {text_main}; margin-bottom: 6px; }}
+        .pin-stu {{ font-size: 1rem; font-weight: 700; color: {text_main}; margin-bottom: 2px; }}
+        .pin-meta {{ font-size: 0.78rem; color: {text_muted}; margin-bottom: 12px; }}
+        .pin-score-pill {{ display: inline-block; background: {cta_bg}; color: {cta_fg}; border-radius: 999px; padding: 5px 14px; font-size: 0.8rem; font-weight: 700; }}
 
-        /* Responsive zig-zag College & Department Topper cards.
-           Keep the pinned-card design on phones while preventing horizontal clipping. */
+        /* Responsive zig-zag College & Department Topper cards. */
         @media (max-width: 800px) {{
             .topper-flight-stage {{
-                width: 100%; max-width: 100%; padding: 76px 0 70px; margin: 0 auto;
+                width: 100%; max-width: 100%; padding: 92px 0 96px; margin: 0 auto;
                 overflow: visible; box-sizing: border-box; min-height: 0;
             }}
             .flight-path-svg {{
-                display: block !important; width: 100%; height: calc(100% - 90px);
-                top: 42px; opacity: .55;
+                display: block !important; width: 100%; height: calc(100% - 100px);
+                top: 48px; opacity: .60;
             }}
             #stems-paper-plane {{
                 display: block !important; width: 42px; height: 42px;
@@ -1291,22 +1300,22 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             }}
             .pin-card-wrap {{
                 width: 78% !important; max-width: 78% !important;
-                margin-bottom: 88px !important; box-sizing: border-box;
+                margin-bottom: 112px !important; box-sizing: border-box;
             }}
             .pin-card-wrap.pin-hero {{
-                width: 78% !important; max-width: 78% !important;
-                margin: 0 0 88px 22% !important; transform: rotate(-25deg) !important; transform-origin: 50% 0% !important;
+                width: 86% !important; max-width: 86% !important;
+                margin: 0 auto 112px auto !important;
+                transform: rotate(0deg) !important; transform-origin: 50% 0% !important;
             }}
             .pin-card-wrap.pin-right {{
-                margin-left: 22% !important; transform: rotate(-25deg) !important; transform-origin: 50% 0% !important;
+                margin-left: 16% !important; transform: rotate(-10deg) !important; transform-origin: 50% 0% !important;
             }}
             .pin-card-wrap.pin-left {{
-                margin-left: 0% !important; transform: rotate(25deg) !important; transform-origin: 50% 0% !important;
+                margin-left: 6% !important; transform: rotate(10deg) !important; transform-origin: 50% 0% !important;
             }}
-            .pin-card-outer {{ width: 100%; box-sizing: border-box; padding: 8px; border-radius: 18px; }}
-            .pin-card-wrap.pin-right .pin-grommet {{ margin-left: 9%; margin-right: auto; }}
-            .pin-card-wrap.pin-left .pin-grommet {{ margin-left: auto; margin-right: 9%; }}
-            .pin-card-inner {{ padding: 15px 14px; border-radius: 13px; }}
+            .pin-card-outer {{ width: 100%; box-sizing: border-box; padding: 10px; border-radius: 18px; }}
+            .pin-grommet {{ margin: 0 auto 12px auto !important; }}
+            .pin-card-inner {{ padding: 18px 16px; border-radius: 13px; }}
             .pin-num {{ font-size: .75rem; line-height: 1.4; }}
             .pin-dept {{ font-size: .98rem; overflow-wrap: anywhere; }}
             .pin-stu {{ font-size: .94rem; overflow-wrap: anywhere; }}
@@ -1315,8 +1324,10 @@ def inject_theme_css(active_page: str, mode: str) -> None:
         }}
         @media (max-width: 380px) {{
             .pin-card-wrap {{ width: 82% !important; max-width: 82% !important; }}
-            .pin-card-wrap.pin-right, .pin-card-wrap.pin-hero {{ margin-left: 18% !important; }}
-            .pin-card-inner {{ padding: 13px 11px; }}
+            .pin-card-wrap.pin-right {{ margin-left: 12% !important; }}
+            .pin-card-wrap.pin-left {{ margin-left: 6% !important; }}
+            .pin-card-wrap.pin-hero {{ margin-left: auto !important; margin-right: auto !important; }}
+            .pin-card-inner {{ padding: 15px 13px; }}
             .pin-meta {{ font-size: .68rem; }}
         }}
 
@@ -1569,8 +1580,33 @@ with st.sidebar:
         f"<div style='font-size:10px;color:#8EB69B;margin-top:5px;line-height:1.35'>Student Evaluation<br>&amp; Management</div></div></div>",
         unsafe_allow_html=True,
     )
-    selected_nav = st.radio("WORKSPACE", list(SIDEBAR_PAGES.keys()), index=list(SIDEBAR_PAGES.values()).index(st.session_state.page) if st.session_state.page in SIDEBAR_PAGES.values() else 0, label_visibility="visible")
-    if SIDEBAR_PAGES[selected_nav] != st.session_state.page:
+    # Keep the sidebar selection stable while viewing pages that are not
+    # listed in the compact workspace menu (including all eight feature pages).
+    _sidebar_page_values = list(SIDEBAR_PAGES.values())
+    _current_sidebar_page = (
+        next((label for label, page_value in SIDEBAR_PAGES.items()
+              if page_value == st.session_state.page), None)
+    )
+    _sidebar_default = (
+        _current_sidebar_page
+        or st.session_state.get("sidebar_nav_last", "Overview")
+    )
+    if _sidebar_default not in SIDEBAR_PAGES:
+        _sidebar_default = "Overview"
+
+    selected_nav = st.radio(
+        "WORKSPACE",
+        list(SIDEBAR_PAGES.keys()),
+        index=list(SIDEBAR_PAGES.keys()).index(_sidebar_default),
+        label_visibility="visible",
+        key="stems_workspace_navigation",
+    )
+    # Only navigate when the user actually changes the sidebar selection.
+    # Do not interpret the fallback "Overview" selection as a click while
+    # the current page is a feature page.
+    _previous_sidebar_nav = st.session_state.get("sidebar_nav_last", _sidebar_default)
+    st.session_state.sidebar_nav_last = selected_nav
+    if selected_nav != _previous_sidebar_nav:
         st.session_state.page = SIDEBAR_PAGES[selected_nav]
         st.rerun()
     st.markdown("<div style='margin-top:30px;padding:14px;border:1px solid rgba(142,182,155,.22);border-radius:14px;font-size:11px;color:#BFD8C5'>A smarter campus, one workspace.</div>", unsafe_allow_html=True)
@@ -1602,7 +1638,8 @@ with safe_container("header_row"):
             with c_features:
                 if st.button("Features", key="nav_features"):
                     st.session_state.page = "Additional Features"
-                    st.session_state.feature_access_mode = "student" if st.session_state.get("student_reg_no") else "student"
+                    if st.session_state.get("student_reg_no") and st.session_state.get("student_dob"):
+                        st.session_state.feature_access_mode = "student"
                     st.rerun()
             with c_cta:
                 if st.button("Check Result", key="nav_cta"):
@@ -1873,13 +1910,13 @@ if st.session_state.page == "Home":
             unsafe_allow_html=True,
         )
 
-    # Toppers Section: Plane starts on top of Karthik BCA and stops at Psychology Student
+    # Toppers Section: Plane starts on top of Karthik BCA and stops at the final topper card
     st.markdown('<div class="arch-divider"><span class="arch-pill">College &amp; Department Toppers</span></div>', unsafe_allow_html=True)
 
     pin_cards_html = []
     if overall_topper:
         pin_cards_html.append(
-            f'<div id="topper-card-start" class="pin-card-wrap pin-hero pin-right">'
+            f'<div id="topper-card-start" class="pin-card-wrap pin-hero">'
             f'<div class="pin-card-outer"><div class="pin-grommet"></div>'
             f'<div class="pin-card-inner">{HALFTONE_BG_SVG}<div class="pin-content">'
             f'<div class="pin-num">🏆 00 &bull; OVERALL COLLEGE TOPPER</div>'
@@ -1899,21 +1936,32 @@ if st.session_state.page == "Home":
             '</div></div></div></div>'
         )
 
-    # Avoid showing the overall college topper again in the department list,
-    # and guard against duplicate register numbers returned across class tables.
+    # Deduplicate by both register number and normalized student name so no student repeats
     unique_department_toppers = []
     seen_topper_regs = set()
-    overall_reg = str(overall_topper.get("register_no", "")).strip().upper() if overall_topper else ""
+    seen_topper_names = set()
+    if overall_topper:
+        overall_reg = str(overall_topper.get("register_no", "")).strip().upper()
+        overall_name = re.sub(r"\s+", " ", str(overall_topper.get("student_name", "")).strip().lower())
+        if overall_reg:
+            seen_topper_regs.add(overall_reg)
+        if overall_name:
+            seen_topper_names.add(overall_name)
+
     for item in class_toppers:
         reg_key = str(item.get("register_no", "")).strip().upper()
-        if not reg_key or reg_key == overall_reg or reg_key in seen_topper_regs:
+        name_key = re.sub(r"\s+", " ", str(item.get("student_name", "")).strip().lower())
+        if (not reg_key and not name_key) or (reg_key in seen_topper_regs) or (name_key in seen_topper_names):
             continue
-        seen_topper_regs.add(reg_key)
+        if reg_key:
+            seen_topper_regs.add(reg_key)
+        if name_key:
+            seen_topper_names.add(name_key)
         unique_department_toppers.append(item)
 
     total_cls_top = len(unique_department_toppers)
     for idx, topper in enumerate(unique_department_toppers, start=1):
-        side_cls = "pin-left" if idx % 2 == 1 else "pin-right"
+        side_cls = "pin-right" if idx % 2 == 1 else "pin-left"
         end_attr = ' id="topper-card-end"' if idx == total_cls_top else (
             ' id="topper-card-start"' if (not overall_topper and idx == 1) else ""
         )
@@ -1931,7 +1979,9 @@ if st.session_state.page == "Home":
 
     curved_trail_svg = (
         '<svg viewBox="0 0 600 1000" preserveAspectRatio="none" class="flight-path-svg">'
-        '<path d="M336,10 C380,75 380,145 264,225 C220,295 220,365 336,445 C380,515 380,585 264,665 C220,735 220,825 336,990" '
+        '<path d="M300,10 C425,72 425,138 300,200 C175,262 175,328 300,390 '
+        'C425,452 425,518 300,580 C175,642 175,708 300,770 '
+        'C425,832 425,910 300,990" '
         'fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="10 10" stroke-linecap="round"/>'
         '</svg>'
     )
