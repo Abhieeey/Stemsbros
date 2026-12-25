@@ -1022,20 +1022,49 @@ def inject_theme_css(active_page: str, mode: str) -> None:
         [data-testid="stToolbar"], #MainMenu, footer {{ display: none !important; }}
         /* Keep the sidebar open/close control visible and anchored at the top-left. */
         [data-testid="collapsedControl"], [data-testid="stSidebarCollapsedControl"],
-        [data-testid="stSidebarCollapseButton"] {{
+        [data-testid="stSidebarCollapseButton"],
+        [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"],
+        [data-testid="stSidebar"] button[aria-label*="Collapse"],
+        [data-testid="stSidebar"] button[aria-label*="collapse"] {{
             display: flex !important; visibility: visible !important; opacity: 1 !important;
             position: fixed !important; top: 12px !important; left: 12px !important;
             z-index: 1000000 !important; margin: 0 !important;
+            pointer-events: auto !important;
         }}
+        /* Keep the real, functional Streamlit sidebar toggle visible in the
+           top-left slot marked in the Home-page reference screenshot. */
+        [data-testid="stSidebar"] [data-testid="stIconButton"],
+        [data-testid="stSidebar"] button[kind="header"] {{
+            display: flex !important; visibility: visible !important; opacity: 1 !important;
+            position: fixed !important; top: 12px !important; left: 12px !important;
+            z-index: 1000001 !important; width: 44px !important; height: 44px !important;
+            min-width: 44px !important; border-radius: 14px !important;
+            background: {nav_bg} !important; border: 1px solid {nav_border} !important;
+            box-shadow: 0 5px 18px {shadow_col} !important;
+        }}
+        /* Native Streamlit sidebar toggle: visible, tappable and theme-matched. */
         [data-testid="collapsedControl"] button, [data-testid="stSidebarCollapsedControl"] button,
-        [data-testid="stSidebarCollapseButton"] button {{
-            width: 42px !important; height: 42px !important; min-width: 42px !important;
-            border-radius: 13px !important; background: #0B2B26 !important;
-            border: 1px solid rgba(142,182,155,.55) !important;
-            box-shadow: 0 5px 18px rgba(5,25,21,.20) !important;
+        [data-testid="stSidebarCollapseButton"] button,
+        [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button,
+        [data-testid="stSidebar"] [data-testid="stIconButton"] button,
+        [data-testid="stSidebar"] button[aria-label*="Collapse"],
+        [data-testid="stSidebar"] button[aria-label*="collapse"],
+        [data-testid="stSidebar"] button[kind="header"] {{
+            width: 44px !important; height: 44px !important; min-width: 44px !important;
+            border-radius: 14px !important; background: {nav_bg} !important;
+            background-color: {nav_bg} !important;
+            border: 1px solid {nav_border} !important;
+            color: {nav_text} !important;
+            box-shadow: 0 5px 18px {shadow_col} !important;
+            opacity: 1 !important; visibility: visible !important;
+        }}
+        [data-testid="collapsedControl"] button:hover,
+        [data-testid="stSidebarCollapsedControl"] button:hover,
+        [data-testid="stSidebarCollapseButton"] button:hover {{
+            background: {sec_btn_bg} !important; border-color: {accent_color} !important;
         }}
         [data-testid="collapsedControl"] svg, [data-testid="stSidebarCollapsedControl"] svg,
-        [data-testid="stSidebarCollapseButton"] svg {{ color: #E3F3E6 !important; fill: #E3F3E6 !important; }}
+        [data-testid="stSidebarCollapseButton"] svg {{ color: {nav_text} !important; fill: {nav_text} !important; }}
         [data-testid="stSidebar"] {{ display: block !important; background: linear-gradient(180deg, #0B2B26 0%, #163832 100%) !important; border-right: 1px solid rgba(142,182,155,.25); }}
         [data-testid="stSidebar"] * {{ color: #E3F3E6 !important; }}
         [data-testid="stSidebar"] [data-testid="stRadio"] label {{ padding: 9px 12px; border-radius: 12px; }}
@@ -1066,7 +1095,7 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             .st-key-header_row {{ margin-bottom: .65rem !important; }}
             .st-key-top_navbar {{ max-width: 100% !important; padding: 4px 6px !important; }}
             .st-key-top_navbar [data-testid="stHorizontalBlock"] {{ gap: 4px !important; }}
-            .st-key-nav_home button, .st-key-nav_student button, .st-key-nav_manage button {{
+            .st-key-nav_home button, .st-key-nav_student button, .st-key-nav_manage button, .st-key-nav_features button {{
                 font-size: .76rem !important; padding: 7px 10px !important; min-height: 38px !important;
             }}
             .st-key-nav_cta button {{ font-size: .74rem !important; padding: 7px 10px !important; min-height: 38px !important; }}
@@ -1115,12 +1144,12 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             color: #235347 !important; font-size: 25px !important; line-height: 1 !important;
             font-weight: 800 !important; visibility: visible !important;
         }}
-        .st-key-nav_home button, .st-key-nav_student button, .st-key-nav_manage button {{
+        .st-key-nav_home button, .st-key-nav_student button, .st-key-nav_manage button, .st-key-nav_features button {{
             background: transparent !important; border: none !important; font-size: 0.85rem !important;
             font-weight: 500 !important; padding: 6px 14px !important; border-radius: 999px !important; box-shadow: none !important;
         }}
         .st-key-nav_home button, .st-key-nav_home button *, .st-key-nav_student button, .st-key-nav_student button *,
-        .st-key-nav_manage button, .st-key-nav_manage button * {{ color: {nav_text} !important; }}
+        .st-key-nav_manage button, .st-key-nav_manage button *, .st-key-nav_features button, .st-key-nav_features button * {{ color: {nav_text} !important; }}
         .st-key-{active_key} button {{ background: {nav_active_bg} !important; }}
         .st-key-{active_key} button, .st-key-{active_key} button * {{ color: {text_main} !important; font-weight: 700 !important; }}
         .st-key-nav_cta button {{ background: {cta_bg} !important; border: none !important; border-radius: 999px !important; font-size: 0.82rem !important; font-weight: 600 !important; padding: 7px 16px !important; }}
@@ -1497,6 +1526,7 @@ inject_theme_css(st.session_state.page, st.session_state.theme_mode)
 # ---------------------------------------------------------
 SIDEBAR_PAGES = {
     "Overview": "Home", "Student Login": "Student Login", "Manage Students": "Manage",
+    "Additional Features": "Additional Features",
     "QR Attendance": "QR Attendance", "Transport": "Transport Management",
     "Library": "Library Management", "Inventory": "Inventory Management",
     "Timetable": "Timetable & Conflicts", "Reports": "Reports & Exports",
@@ -1523,7 +1553,7 @@ with safe_container("header_row"):
     _, nav_col, theme_col = safe_columns([0.8, 4.4, 0.8], vertical_alignment="center")
     with nav_col:
         with safe_container("top_navbar"):
-            c_logo, c_home, c_stu, c_mng, c_cta = safe_columns([0.5, 0.95, 1.45, 1.0, 1.4], vertical_alignment="center")
+            c_logo, c_home, c_stu, c_mng, c_features, c_cta = safe_columns([0.5, 0.85, 1.25, 0.85, 1.35, 1.15], vertical_alignment="center")
             with c_logo:
                 if st.button("✦", key="nav_logo", help="STEMS Home"):
                     st.session_state.page = "Home"
@@ -1539,6 +1569,10 @@ with safe_container("header_row"):
             with c_mng:
                 if st.button("Manage", key="nav_manage"):
                     st.session_state.page = "Manage"
+                    st.rerun()
+            with c_features:
+                if st.button("Features", key="nav_features"):
+                    st.session_state.page = "Additional Features"
                     st.rerun()
             with c_cta:
                 if st.button("Check Result", key="nav_cta"):
@@ -1694,8 +1728,20 @@ if st.session_state.page == "Home":
             '</div></div></div></div>'
         )
 
-    total_cls_top = len(class_toppers)
-    for idx, topper in enumerate(class_toppers, start=1):
+    # Avoid showing the overall college topper again in the department list,
+    # and guard against duplicate register numbers returned across class tables.
+    unique_department_toppers = []
+    seen_topper_regs = set()
+    overall_reg = str(overall_topper.get("register_no", "")).strip().upper() if overall_topper else ""
+    for item in class_toppers:
+        reg_key = str(item.get("register_no", "")).strip().upper()
+        if not reg_key or reg_key == overall_reg or reg_key in seen_topper_regs:
+            continue
+        seen_topper_regs.add(reg_key)
+        unique_department_toppers.append(item)
+
+    total_cls_top = len(unique_department_toppers)
+    for idx, topper in enumerate(unique_department_toppers, start=1):
         side_cls = "pin-right" if idx % 2 == 1 else "pin-left"
         end_attr = ' id="topper-card-end"' if idx == total_cls_top else (
             ' id="topper-card-start"' if (not overall_topper and idx == 1) else ""
@@ -2488,6 +2534,29 @@ elif st.session_state.page == "Manage":
 
 
 # ---------------------------------------------------------
+
+elif st.session_state.page == "Additional Features":
+    page_header("CAMPUS SERVICES", "Additional Features", "Access the extended academic, campus and student-support tools from one place.", "✦")
+    feature_items = [
+        ("QR Attendance", "▦", "Create attendance sessions, record present/absent status and review daily attendance."),
+        ("Transport Management", "🚌", "Maintain campus transport information and service updates."),
+        ("Library Management", "📚", "Manage books, issue records, returns and outstanding loans."),
+        ("Inventory Management", "▣", "Track classroom, office and laboratory assets and their condition."),
+        ("Timetable & Conflicts", "▦", "Create class schedules and check teacher, room and class-time conflicts."),
+        ("Reports & Exports", "▥", "Review class performance summaries and export student reports."),
+        ("Academic Risk Alerts", "⚑", "Identify students who may need academic support and mentoring."),
+        ("Alumni Management", "◎", "Maintain graduate profiles, career roles and organization details."),
+    ]
+    feature_cols = st.columns(2, gap="large")
+    for i, (target, icon, description) in enumerate(feature_items):
+        with feature_cols[i % 2]:
+            with st.container(border=True):
+                st.markdown(f"### {icon}  {html.escape(target)}")
+                st.write(description)
+                if st.button(f"Open {target}", key=f"feature_hub_{i}", use_container_width=True, type="primary"):
+                    st.session_state.page = target
+                    st.rerun()
+    st.caption("Some management tools require administrator access before their records can be viewed or changed.")
 
 elif st.session_state.page == "QR Attendance":
     page_header("CAMPUS OPERATIONS", "QR Attendance", "Create attendance sessions and maintain a searchable daily register.", "▦")
