@@ -625,6 +625,26 @@ def init_db() -> None:
                 class_name TEXT PRIMARY KEY, config_json TEXT NOT NULL
             );
         """)
+        # Backward-compatible catalogue category field and period-wise attendance.
+        try:
+            conn.execute("ALTER TABLE library_books ADD COLUMN category TEXT DEFAULT 'General'")
+        except sqlite3.OperationalError:
+            pass
+        conn.execute("""CREATE TABLE IF NOT EXISTS period_attendance (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, class_name TEXT NOT NULL,
+            register_no TEXT NOT NULL, attendance_date TEXT NOT NULL,
+            period_no INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'Present',
+            UNIQUE(class_name, register_no, attendance_date, period_no))""")
+        route_defaults = [
+            ("Parassini", "Bus No. 1"), ("Azhikode", "Bus No. 2"),
+            ("Cherukunnu", "Bus No. 3"), ("Taliparamba", "Bus No. 4"),
+            ("Kannur", "Bus No. 5"),
+        ]
+        if conn.execute("SELECT COUNT(*) FROM transport_routes").fetchone()[0] == 0:
+            conn.executemany(
+                "INSERT INTO transport_routes(route_name,bus_number,driver_name,driver_phone,route_details,active) VALUES(?,?,?,?,?,1)",
+                [(route, bus, "To be assigned", "", route) for route, bus in route_defaults]
+            )
         conn.commit()
 
 
@@ -1540,10 +1560,6 @@ inject_theme_css(st.session_state.page, st.session_state.theme_mode)
 SIDEBAR_PAGES = {
     "Overview": "Home", "Student Login": "Student Login", "Manage Students": "Manage",
     "Additional Features": "Additional Features",
-    "QR Attendance": "QR Attendance", "Transport": "Transport Management",
-    "Library": "Library Management", "Inventory": "Inventory Management",
-    "Timetable": "Timetable & Conflicts", "Reports": "Reports & Exports",
-    "Alumni": "Alumni Management", "Academic Risk Alerts": "Academic Risk Alerts",
 }
 with st.sidebar:
     st.markdown(
@@ -1586,6 +1602,7 @@ with safe_container("header_row"):
             with c_features:
                 if st.button("Features", key="nav_features"):
                     st.session_state.page = "Additional Features"
+                    st.session_state.feature_access_mode = "student" if st.session_state.get("student_reg_no") else "student"
                     st.rerun()
             with c_cta:
                 if st.button("Check Result", key="nav_cta"):
@@ -1630,11 +1647,152 @@ def get_all_students_for_tools():
 
 
 def page_header(kicker: str, title: str, subtitle: str, icon: str):
-    st.markdown(f"<div class='welcome-badge'>{icon} &nbsp; {html.escape(kicker)}</div><h1 style='font-size:2.1rem;margin:4px 0'>{html.escape(title)}</h1><p style='opacity:.72;margin-top:0'>{html.escape(subtitle)}</p>", unsafe_allow_html=True)
+    back_target = ("Student Login" if st.session_state.page == "Additional Features" else "Additional Features") if st.session_state.get("feature_access_mode") == "student" else ("Manage" if st.session_state.get("admin_authenticated") else "Home")
+    back_col, title_col = st.columns([0.55, 8], vertical_alignment="center")
+    with back_col:
+        if st.button("←", key=f"page_back_{st.session_state.page}", help="Go back"):
+            st.session_state.page = back_target
+            st.rerun()
+    with title_col:
+        st.markdown(f"<h1 style='font-size:2.1rem;margin:4px 0'>{html.escape(title)}</h1><p style='opacity:.72;margin-top:0'>{html.escape(subtitle)}</p>", unsafe_allow_html=True)
 
 
 
 # ---------------------------------------------------------
+
+
+def get_logged_in_student():
+    reg = st.session_state.get("student_reg_no", "")
+    dob = st.session_state.get("student_dob", "")
+    if not reg or not dob:
+        return None, None, None
+    try:
+        result = find_student_by_reg_and_dob(reg, dob)
+        return result[0], result[1], result[2]
+    except Exception:
+        return None, None, None
+
+
+def ensure_period_attendance_table():
+    with get_connection() as conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS period_attendance (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, class_name TEXT NOT NULL,
+            register_no TEXT NOT NULL, attendance_date TEXT NOT NULL,
+            period_no INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'Present',
+            UNIQUE(class_name, register_no, attendance_date, period_no))""")
+        conn.commit()
+
+
+
+
+def import_open_library_books(target_count=2000):
+    import json
+    import urllib.parse
+    import urllib.request
+    subjects = [
+        ("fiction", "Fiction"), ("science", "Science"),
+        ("computer_science", "Computer Science"), ("history", "History"),
+        ("biography", "Biography"),
+    ]
+    collected = {}
+    for subject, category in subjects:
+        params = urllib.parse.urlencode({
+            "subject": subject, "limit": 450,
+            "fields": "title,author_name,isbn"
+        })
+        url = "https://openlibrary.org/search.json?" + params
+        req = urllib.request.Request(url, headers={"User-Agent": "STEMSCollegePortal/1.0"})
+        with urllib.request.urlopen(req, timeout=25) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        for item in payload.get("docs", []):
+            title = str(item.get("title", "")).strip()
+            if not title:
+                continue
+            key = title.casefold()
+            if key not in collected:
+                authors = item.get("author_name") or ["Unknown"]
+                isbns = item.get("isbn") or [""]
+                collected[key] = (title, str(authors[0]), category, str(isbns[0]), 1 + (len(collected) % 8))
+            if len(collected) >= target_count:
+                break
+        if len(collected) >= target_count:
+            break
+    rows = list(collected.values())[:target_count]
+    with get_connection() as conn:
+        existing = {r[0].casefold() for r in conn.execute("SELECT title FROM library_books").fetchall()}
+        new_rows = [r for r in rows if r[0].casefold() not in existing]
+        conn.executemany(
+            "INSERT INTO library_books(title,author,category,isbn,copies_total,copies_available) VALUES(?,?,?,?,?,?)",
+            [(t,a,c,isbn,stock,stock) for t,a,c,isbn,stock in new_rows]
+        )
+        conn.commit()
+    return len(new_rows), len(rows)
+
+def render_student_qr_and_periods(class_name, student):
+    ensure_period_attendance_table()
+    reg = str(student["register_no"])
+    today = datetime.now().date().isoformat()
+    payload = f"STEMS-STUDENT|{class_name}|{reg}|{today}"
+    st.markdown("### Your personal attendance QR")
+    st.caption("Show this QR to the faculty attendance desk for verification. Attendance is confirmed by authorized faculty.")
+    try:
+        import qrcode
+        qr = qrcode.make(payload)
+        buf = io.BytesIO()
+        qr.save(buf, format="PNG")
+        st.image(buf.getvalue(), width=210)
+    except ImportError:
+        st.code(payload)
+        st.info("Install qrcode[pil] to display the QR image.")
+    st.markdown("### Today's attendance — 5 periods")
+    with get_connection() as conn:
+        rows = conn.execute("SELECT period_no,status FROM period_attendance WHERE class_name=? AND register_no=? AND attendance_date=? ORDER BY period_no", (class_name, reg, today)).fetchall()
+    status_map = {int(r[0]): r[1] for r in rows}
+    cols = st.columns(5)
+    for n, col in enumerate(cols, 1):
+        with col:
+            st.metric(f"Period {n}", status_map.get(n, "Pending"))
+    st.caption(f"Present periods: {sum(1 for v in status_map.values() if v == 'Present')} / 5")
+
+
+def render_student_transport():
+    routes = [("Bus No. 1", "Parassini"), ("Bus No. 2", "Azhikode"),
+              ("Bus No. 3", "Cherukunnu"), ("Bus No. 4", "Taliparamba"),
+              ("Bus No. 5", "Kannur")]
+    st.markdown("### Campus bus routes")
+    for bus, route in routes:
+        with st.container(border=True):
+            bus_col, route_col = st.columns([1.1, 2.5], vertical_alignment="center")
+            with bus_col:
+                st.markdown(f"#### 🚌 {bus}")
+            with route_col:
+                st.markdown(f"**{route}**")
+                st.caption("Route information • Contact the transport office for timings.")
+
+
+def render_student_library():
+    with get_connection() as conn:
+        books = pd.read_sql_query("SELECT title,author,category,isbn,copies_total,copies_available FROM library_books ORDER BY title", conn)
+    st.markdown("### Library catalogue")
+    if books.empty:
+        st.info("The library catalogue is being prepared. Please check again later.")
+        return
+    q = st.text_input("Search books, authors or ISBN", key="student_library_search")
+    if q:
+        books = books[books.astype(str).apply(lambda c: c.str.contains(q, case=False, na=False)).any(axis=1)]
+    render_themed_dataframe(books.rename(columns={"title":"Book title","author":"Author","category":"Category","isbn":"ISBN","copies_total":"Stock","copies_available":"Available"}), max_height=420)
+
+
+def render_student_inventory():
+    with get_connection() as conn:
+        inv = pd.read_sql_query("SELECT asset_name,category,quantity,location,condition_status FROM inventory_assets ORDER BY category,asset_name", conn)
+    st.markdown("### Campus facilities & equipment")
+    if inv.empty:
+        st.info("Inventory information will appear here when published by the administration.")
+    else:
+        render_themed_dataframe(inv.rename(columns={"asset_name":"Asset","category":"Category","quantity":"Quantity","location":"Location","condition_status":"Condition"}), max_height=400)
+
+
 # PAGE 1: HOME PAGE
 # ---------------------------------------------------------
 if st.session_state.page == "Home":
@@ -1931,9 +2089,9 @@ if st.session_state.page == "Home":
     )
     footer_groups = [
         ("ABOUT", [("Overview", "Home"), ("Student Login", "Student Login"), ("Manage Students", "Manage")]),
-        ("SERVICES", [("QR Attendance", "QR Attendance"), ("Transport", "Transport Management"), ("Library", "Library Management"), ("Inventory", "Inventory Management")]),
-        ("RESOURCES", [("Timetable", "Timetable & Conflicts"), ("Reports", "Reports & Exports"), ("Academic Risk Alerts", "Academic Risk Alerts")]),
-        ("CONNECT", [("Alumni", "Alumni Management")]),
+        ("SERVICES", [("Student Features", "Additional Features")]),
+        ("RESOURCES", [("Check Result", "Check Result")]),
+        ("CONNECT", []),
     ]
     with safe_container("home_footer_links"):
         footer_cols = st.columns(4, gap="large")
@@ -2020,12 +2178,20 @@ elif st.session_state.page == "Student Login":
                         unsafe_allow_html=True,
                     )
 
-                    if st.button("Switch Student", key="stu_clear_btn", **stretch_kw(st.button)):
-                        st.session_state.student_reg_no = ""
-                        st.session_state.student_dob = ""
-                        st.session_state.stu_reg_input = ""
-                        st.session_state.stu_dob_input = ""
-                        st.rerun()
+                    feat_col, switch_col = st.columns([1.5, 1])
+                    with feat_col:
+                        if st.button("✦ Student Features", key="student_features_btn", type="primary", use_container_width=True):
+                            st.session_state.page = "Additional Features"
+                            st.session_state.feature_access_mode = "student"
+                            st.rerun()
+                    with switch_col:
+                        if st.button("Switch Student", key="stu_clear_btn", use_container_width=True):
+                            st.session_state.student_reg_no = ""
+                            st.session_state.student_dob = ""
+                            st.session_state.feature_access_mode = ""
+                            st.session_state.stu_reg_input = ""
+                            st.session_state.stu_dob_input = ""
+                            st.rerun()
 
                     # 2. Controls & Horizontal Workspace Switcher
                     sem_choice = st.selectbox(
@@ -2283,6 +2449,7 @@ elif st.session_state.page == "Manage":
             if unlock_btn:
                 if pw_input == ADMIN_PASSWORD:
                     st.session_state.admin_authenticated = True
+                    st.session_state.feature_access_mode = "admin"
                     notify("Management portal unlocked.", icon="🔓")
                     st.rerun()
                 else:
@@ -2546,34 +2713,79 @@ elif st.session_state.page == "Manage":
                         st.rerun()
 
 
+    if st.session_state.get("admin_authenticated", False):
+        # ---------------------------------------------------------
+        # CAMPUS FEATURES MANAGEMENT — kept separate from Student Management
+        # ---------------------------------------------------------
+        st.markdown("---")
+        st.markdown("## Campus Features Management")
+        st.caption("Manage the eight campus tools independently. These controls are separate from student records, marks and class tables.")
+
+        campus_tools = [
+            ("QR Attendance", "▦", "Review and manage attendance sessions and daily registers."),
+            ("Transport Management", "🚌", "Edit bus routes, driver details and service status."),
+            ("Library Management", "📚", "Manage book catalogue, loans and returns."),
+            ("Inventory Management", "▣", "Update campus assets, quantities and conditions."),
+            ("Timetable & Conflicts", "▦", "Manage class schedules and resolve timetable conflicts."),
+            ("Reports & Exports", "▥", "Open academic reports and export records."),
+            ("Academic Risk Alerts", "⚑", "Review students requiring academic support."),
+            ("Alumni Management", "◎", "Manage alumni profiles and career information."),
+        ]
+        campus_cols = st.columns(2, gap="large")
+        for tool_index, (tool_page, tool_icon, tool_desc) in enumerate(campus_tools):
+            with campus_cols[tool_index % 2]:
+                with st.container(border=True):
+                    st.markdown(f"### {tool_icon} {html.escape(tool_page)}")
+                    st.caption(tool_desc)
+                    if st.button(
+                        f"Edit / Manage {tool_page}",
+                        key=f"manage_campus_tool_{tool_index}",
+                        use_container_width=True,
+                        type="primary",
+                        disabled=not st.session_state.get("admin_authenticated", False),
+                    ):
+                        st.session_state.page = tool_page
+                        st.rerun()
+
+
 # ---------------------------------------------------------
 
 elif st.session_state.page == "Additional Features":
-    page_header("CAMPUS SERVICES", "Additional Features", "Access the extended academic, campus and student-support tools from one place.", "✦")
-    feature_items = [
-        ("QR Attendance", "▦", "Create attendance sessions, record present/absent status and review daily attendance."),
-        ("Transport Management", "🚌", "Maintain campus transport information and service updates."),
-        ("Library Management", "📚", "Manage books, issue records, returns and outstanding loans."),
-        ("Inventory Management", "▣", "Track classroom, office and laboratory assets and their condition."),
-        ("Timetable & Conflicts", "▦", "Create class schedules and check teacher, room and class-time conflicts."),
-        ("Reports & Exports", "▥", "Review class performance summaries and export student reports."),
-        ("Academic Risk Alerts", "⚑", "Identify students who may need academic support and mentoring."),
-        ("Alumni Management", "◎", "Maintain graduate profiles, career roles and organization details."),
-    ]
-    feature_cols = st.columns(2, gap="large")
-    for i, (target, icon, description) in enumerate(feature_items):
-        with feature_cols[i % 2]:
-            with st.container(border=True):
-                st.markdown(f"### {icon}  {html.escape(target)}")
-                st.write(description)
-                if st.button(f"Open {target}", key=f"feature_hub_{i}", use_container_width=True, type="primary"):
-                    st.session_state.page = target
-                    st.rerun()
-    st.caption("Some management tools require administrator access before their records can be viewed or changed.")
+    page_header("STUDENT SERVICES", "My Campus Features", "Choose a service to view your personal campus information.", "✦")
+    class_name, student, _ = get_logged_in_student()
+    if student is None or st.session_state.get("feature_access_mode") != "student":
+        st.info("Please sign in through Student Login to access student features.")
+        if st.button("Go to Student Login", type="primary"):
+            st.session_state.page = "Student Login"
+            st.rerun()
+    else:
+        st.markdown(f"**{html.escape(str(student['student_name']))}**  ·  {html.escape(str(student['register_no']))}  ·  {html.escape(str(class_name))}")
+        feature_items = [
+            ("QR Attendance", "▦", "Your personal attendance QR and five-period attendance."),
+            ("Transport Management", "🚌", "View campus bus routes and service information."),
+            ("Library Management", "📚", "Search books and check available stock."),
+            ("Inventory Management", "▣", "View campus facilities and equipment."),
+            ("Timetable & Conflicts", "▦", "View your class timetable."),
+            ("Reports & Exports", "▥", "View your academic progress."),
+            ("Academic Risk Alerts", "⚑", "View academic guidance and support information."),
+            ("Alumni Management", "◎", "Explore the alumni network."),
+        ]
+        feature_cols = st.columns(2, gap="large")
+        for i, (target, icon, description) in enumerate(feature_items):
+            with feature_cols[i % 2]:
+                with st.container(border=True):
+                    st.markdown(f"### {icon} {html.escape(target)}")
+                    st.write(description)
+                    if st.button(f"Open {target}", key=f"student_feature_{i}", use_container_width=True, type="primary"):
+                        st.session_state.page = target
+                        st.rerun()
 
 elif st.session_state.page == "QR Attendance":
     page_header("CAMPUS OPERATIONS", "QR Attendance", "Create attendance sessions and maintain a searchable daily register.", "▦")
-    if require_admin_access():
+    class_name, student, _ = get_logged_in_student()
+    if student is not None and st.session_state.get("feature_access_mode") == "student":
+        render_student_qr_and_periods(class_name, student)
+    elif require_admin_access():
         students = get_all_students_for_tools()
         c1, c2, c3 = st.columns(3)
         with c1: st.metric("Students", len(students))
@@ -2612,11 +2824,33 @@ elif st.session_state.page == "QR Attendance":
         st.markdown("### Attendance register")
         if not att_df.empty: render_themed_dataframe(att_df, max_height=340)
         else: st.info("No attendance records yet. Create the first session above.")
-        st.caption("A QR session code is recorded for audit. Camera-based QR scanning can be connected as a later enhancement.")
+        st.markdown("### Record attendance by period")
+        ensure_period_attendance_table()
+        with st.form("period_attendance_admin_form"):
+            pc1, pc2, pc3, pc4 = st.columns(4)
+            with pc1: p_class = st.selectbox("Class", list(CLASS_CONFIG.keys()), key="period_class")
+            p_students = students[students["class_name"] == p_class] if not students.empty else pd.DataFrame()
+            with pc2: p_reg = st.selectbox("Student", p_students["register_no"].tolist() if not p_students.empty else ["No students"], key="period_student")
+            with pc3: p_date = st.date_input("Attendance date", value=datetime.now().date(), key="period_date")
+            with pc4: p_no = st.selectbox("Period", [1, 2, 3, 4, 5], key="period_number")
+            p_status = st.selectbox("Status", ["Present", "Absent"], key="period_status")
+            if st.form_submit_button("Save period attendance", type="primary") and not p_students.empty:
+                with get_connection() as conn:
+                    conn.execute("""INSERT INTO period_attendance(class_name,register_no,attendance_date,period_no,status)
+                        VALUES(?,?,?,?,?) ON CONFLICT(class_name,register_no,attendance_date,period_no)
+                        DO UPDATE SET status=excluded.status""",
+                        (p_class, p_reg, p_date.isoformat(), int(p_no), p_status))
+                    conn.commit()
+                notify("Period attendance updated.")
+                st.rerun()
+        st.caption("Camera-based scanning can be connected separately; this page currently generates QR codes and supports faculty-confirmed attendance.")
 
 elif st.session_state.page == "Transport Management":
     page_header("CAMPUS OPERATIONS", "Transport Management", "Manage bus routes, drivers and service availability.", "↗")
-    if require_admin_access():
+    class_name, student, _ = get_logged_in_student()
+    if student is not None and st.session_state.get("feature_access_mode") == "student":
+        render_student_transport()
+    elif require_admin_access():
         with get_connection() as conn: routes = pd.read_sql_query("SELECT * FROM transport_routes ORDER BY route_name", conn)
         m1,m2,m3 = st.columns(3)
         m1.metric("Routes", len(routes)); m2.metric("Active buses", int(routes["active"].sum()) if not routes.empty else 0); m3.metric("Inactive", int((routes["active"]==0).sum()) if not routes.empty else 0)
@@ -2634,27 +2868,62 @@ elif st.session_state.page == "Transport Management":
                     else: st.error("Route name, bus number and driver are required.")
         if not routes.empty:
             render_themed_dataframe(routes.drop(columns=["id"]), rename_map={"route_name":"Route","bus_number":"Bus","driver_name":"Driver","driver_phone":"Phone","route_details":"Stops","active":"Active"})
-            route_id=st.selectbox("Update route availability", routes["id"].tolist(), format_func=lambda i: f"{routes.loc[routes.id==i,'route_name'].iloc[0]} — {routes.loc[routes.id==i,'bus_number'].iloc[0]}")
-            new_active=st.selectbox("Status",["Active","Inactive"])
-            if st.button("Update bus status", type="primary"):
-                with get_connection() as conn: conn.execute("UPDATE transport_routes SET active=? WHERE id=?",(int(new_active=="Active"),route_id)); conn.commit()
-                st.rerun()
+            route_id=st.selectbox("Select bus to edit", routes["id"].tolist(), format_func=lambda i: f"{routes.loc[routes.id==i,'bus_number'].iloc[0]} — {routes.loc[routes.id==i,'route_name'].iloc[0]}")
+            route_rec=routes[routes.id==route_id].iloc[0]
+            with st.form("transport_edit_form"):
+                e_route=st.text_input("Route",value=str(route_rec["route_name"]))
+                e_bus=st.text_input("Bus number",value=str(route_rec["bus_number"]))
+                e_driver=st.text_input("Driver",value=str(route_rec["driver_name"]))
+                e_phone=st.text_input("Driver phone",value=str(route_rec["driver_phone"] or ""))
+                e_stops=st.text_area("Stops",value=str(route_rec["route_details"] or ""))
+                e_active=st.checkbox("Active",value=bool(route_rec["active"]))
+                if st.form_submit_button("Save bus changes",type="primary"):
+                    with get_connection() as conn:
+                        conn.execute("UPDATE transport_routes SET route_name=?,bus_number=?,driver_name=?,driver_phone=?,route_details=?,active=? WHERE id=?",(e_route,e_bus,e_driver,e_phone,e_stops,int(e_active),route_id)); conn.commit()
+                    notify("Bus details updated."); st.rerun()
 
 elif st.session_state.page == "Library Management":
     page_header("CAMPUS RESOURCES", "Library Management", "Catalogue books, monitor availability and record book issues.", "▤")
-    if require_admin_access():
+    class_name, student, _ = get_logged_in_student()
+    if student is not None and st.session_state.get("feature_access_mode") == "student":
+        render_student_library()
+    elif require_admin_access():
         with get_connection() as conn: books=pd.read_sql_query("SELECT * FROM library_books ORDER BY title",conn); loans=pd.read_sql_query("SELECT * FROM library_loans WHERE returned=0 ORDER BY due_date",conn)
         x1,x2,x3=st.columns(3); x1.metric("Book titles",len(books)); x2.metric("Available copies",int(books.copies_available.sum()) if not books.empty else 0); x3.metric("Open loans",len(loans))
+        if st.button("🌐 Import up to 2,000 books from Open Library", key="import_open_library_books"):
+            with st.spinner("Fetching book titles and authors from Open Library..."):
+                try:
+                    added, fetched = import_open_library_books(2000)
+                    st.success(f"Imported {added} new books ({fetched} unique records retrieved).")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Could not retrieve the online catalogue. Check the app's internet access and try again. Details: {exc}")
         with st.expander("＋ Add a book"):
             with st.form("library_add"):
-                title=st.text_input("Book title"); author=st.text_input("Author"); isbn=st.text_input("ISBN"); copies=st.number_input("Total copies",1,500,1)
+                title=st.text_input("Book title"); author=st.text_input("Author"); category=st.selectbox("Category",["Fiction","Science","Computer Science","Mathematics","History","Literature","Biography","Reference","General"]); isbn=st.text_input("ISBN"); copies=st.number_input("Total copies",1,500,1)
                 if st.form_submit_button("Add to catalogue",type="primary"):
                     if title.strip():
-                        with get_connection() as conn: conn.execute("INSERT INTO library_books(title,author,isbn,copies_total,copies_available) VALUES(?,?,?,?,?)",(title,author,isbn,int(copies),int(copies))); conn.commit()
+                        with get_connection() as conn: conn.execute("INSERT INTO library_books(title,author,isbn,copies_total,copies_available,category) VALUES(?,?,?,?,?,?)",(title,author,isbn,int(copies),int(copies),category)); conn.commit()
                         notify("Book added."); st.rerun()
                     else: st.error("Enter a book title.")
         if not books.empty:
-            render_themed_dataframe(books.drop(columns=["id"]),rename_map={"title":"Title","author":"Author","isbn":"ISBN","copies_total":"Total","copies_available":"Available"})
+            render_themed_dataframe(books.drop(columns=["id"]),rename_map={"title":"Title","author":"Author","isbn":"ISBN","copies_total":"Total","copies_available":"Available","category":"Category"})
+            st.markdown("### Edit catalogue entry")
+            edit_book_id=st.selectbox("Select book",books.id.tolist(),format_func=lambda i: books.loc[books.id==i,"title"].iloc[0],key="library_edit_select")
+            book_rec=books[books.id==edit_book_id].iloc[0]
+            with st.form("library_edit_form"):
+                eb_title=st.text_input("Title",value=str(book_rec["title"]))
+                eb_author=st.text_input("Author",value=str(book_rec["author"] or ""))
+                eb_category=st.selectbox("Category",["Fiction","Science","Computer Science","Mathematics","History","Literature","Biography","Reference","General"],index=["Fiction","Science","Computer Science","Mathematics","History","Literature","Biography","Reference","General"].index(book_rec["category"]) if book_rec["category"] in ["Fiction","Science","Computer Science","Mathematics","History","Literature","Biography","Reference","General"] else 8)
+                eb_isbn=st.text_input("ISBN",value=str(book_rec["isbn"] or ""))
+                eb_total=st.number_input("Total copies",min_value=0,max_value=5000,value=int(book_rec["copies_total"]))
+                if st.form_submit_button("Save book changes",type="primary"):
+                    issued=int(book_rec["copies_total"])-int(book_rec["copies_available"])
+                    if int(eb_total)<issued: st.error("Total copies cannot be less than copies already issued.")
+                    else:
+                        with get_connection() as conn:
+                            conn.execute("UPDATE library_books SET title=?,author=?,category=?,isbn=?,copies_total=?,copies_available=? WHERE id=?",(eb_title,eb_author,eb_category,eb_isbn,int(eb_total),int(eb_total)-issued,edit_book_id)); conn.commit()
+                        notify("Book details updated."); st.rerun()
             st.markdown("### Issue a book")
             with st.form("library_issue"):
                 book_id=st.selectbox("Book",books.id.tolist(),format_func=lambda i: books.loc[books.id==i,"title"].iloc[0]); reg=st.text_input("Student register number"); due=st.date_input("Due date")
@@ -2677,7 +2946,10 @@ elif st.session_state.page == "Library Management":
 
 elif st.session_state.page == "Inventory Management":
     page_header("CAMPUS RESOURCES", "Inventory Management", "Track classroom, office and laboratory assets in one place.", "▣")
-    if require_admin_access():
+    class_name, student, _ = get_logged_in_student()
+    if student is not None and st.session_state.get("feature_access_mode") == "student":
+        render_student_inventory()
+    elif require_admin_access():
         with get_connection() as conn: inv=pd.read_sql_query("SELECT * FROM inventory_assets ORDER BY category,asset_name",conn)
         a,b,c=st.columns(3); a.metric("Asset types",len(inv)); b.metric("Total units",int(inv.quantity.sum()) if not inv.empty else 0); c.metric("Needs attention",int((inv.condition_status!='Good').sum()) if not inv.empty else 0)
         with st.form("inventory_add"):
@@ -2689,11 +2961,33 @@ elif st.session_state.page == "Inventory Management":
                     with get_connection() as conn: conn.execute("INSERT INTO inventory_assets(asset_name,category,quantity,location,condition_status) VALUES(?,?,?,?,?)",(name,category,int(qty),loc,condition)); conn.commit()
                     notify("Asset registered."); st.rerun()
                 else: st.error("Enter an asset name.")
-        if not inv.empty: render_themed_dataframe(inv.drop(columns=["id"]),rename_map={"asset_name":"Asset","category":"Category","quantity":"Qty","location":"Location","condition_status":"Condition"})
+        if not inv.empty:
+            render_themed_dataframe(inv.drop(columns=["id"]),rename_map={"asset_name":"Asset","category":"Category","quantity":"Qty","location":"Location","condition_status":"Condition"})
+            st.markdown("### Edit asset")
+            asset_id=st.selectbox("Select asset",inv.id.tolist(),format_func=lambda i: inv.loc[inv.id==i,"asset_name"].iloc[0],key="inventory_edit_select")
+            asset_rec=inv[inv.id==asset_id].iloc[0]
+            with st.form("inventory_edit_form"):
+                ename=st.text_input("Asset name",value=str(asset_rec["asset_name"]))
+                ecats=["Laboratory","Classroom","IT Equipment","Furniture","Sports","Other"]
+                ecat=st.selectbox("Category",ecats,index=ecats.index(asset_rec["category"]) if asset_rec["category"] in ecats else 5)
+                eqty=st.number_input("Quantity",min_value=0,max_value=10000,value=int(asset_rec["quantity"]))
+                eloc=st.text_input("Location",value=str(asset_rec["location"] or ""))
+                econd=st.selectbox("Condition",["Good","Needs repair","Unserviceable"],index=["Good","Needs repair","Unserviceable"].index(asset_rec["condition_status"]) if asset_rec["condition_status"] in ["Good","Needs repair","Unserviceable"] else 0)
+                if st.form_submit_button("Save asset changes",type="primary"):
+                    with get_connection() as conn:
+                        conn.execute("UPDATE inventory_assets SET asset_name=?,category=?,quantity=?,location=?,condition_status=? WHERE id=?",(ename,ecat,int(eqty),eloc,econd,asset_id)); conn.commit()
+                    notify("Asset details updated."); st.rerun()
 
 elif st.session_state.page == "Timetable & Conflicts":
     page_header("ACADEMIC PLANNING", "Timetable & Conflicts", "Build class schedules and automatically flag overlapping sessions.", "▦")
-    if require_admin_access():
+    class_name, student, _ = get_logged_in_student()
+    if student is not None and st.session_state.get("feature_access_mode") == "student":
+        with get_connection() as conn:
+            tt = pd.read_sql_query("SELECT weekday,start_time,end_time,subject,teacher,room FROM timetable_entries WHERE class_name=? ORDER BY CASE weekday WHEN 'Monday' THEN 1 WHEN 'Tuesday' THEN 2 WHEN 'Wednesday' THEN 3 WHEN 'Thursday' THEN 4 WHEN 'Friday' THEN 5 ELSE 6 END,start_time", conn, params=(class_name,))
+        st.markdown(f"### Timetable · {html.escape(class_name)}")
+        if tt.empty: st.info("Your class timetable has not been published yet.")
+        else: render_themed_dataframe(tt.rename(columns={"weekday":"Day","start_time":"From","end_time":"To","subject":"Subject","teacher":"Teacher","room":"Room"}), max_height=420)
+    elif require_admin_access():
         with get_connection() as conn: tt=pd.read_sql_query("SELECT * FROM timetable_entries ORDER BY weekday,start_time",conn)
         with st.form("timetable_add"):
             st.markdown("### Add a timetable slot")
@@ -2709,12 +3003,39 @@ elif st.session_state.page == "Timetable & Conflicts":
                         if conflicts: st.error("Conflict detected: this class, teacher or room already has a session in that time range.")
                         else:
                             conn.execute("INSERT INTO timetable_entries(class_name,weekday,start_time,end_time,subject,teacher,room) VALUES(?,?,?,?,?,?,?)",(cls,day,start.strftime('%H:%M'),end.strftime('%H:%M'),subject,teacher,room)); conn.commit(); notify("Timetable slot saved."); st.rerun()
-        if not tt.empty: render_themed_dataframe(tt.drop(columns=["id"]),max_height=360)
+        if not tt.empty:
+            render_themed_dataframe(tt.drop(columns=["id"]),max_height=360)
+            st.markdown("### Edit timetable slot")
+            tt_id=st.selectbox("Select slot",tt.id.tolist(),format_func=lambda i: f"{tt.loc[tt.id==i,'weekday'].iloc[0]} · {tt.loc[tt.id==i,'start_time'].iloc[0]} · {tt.loc[tt.id==i,'subject'].iloc[0]}",key="tt_edit_select")
+            tr=tt[tt.id==tt_id].iloc[0]
+            with st.form("timetable_edit_form"):
+                ecls=st.selectbox("Class",list(CLASS_CONFIG.keys()),index=list(CLASS_CONFIG.keys()).index(tr["class_name"]) if tr["class_name"] in CLASS_CONFIG else 0)
+                eday=st.selectbox("Day",["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],index=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].index(tr["weekday"]))
+                estart=st.text_input("Start time (HH:MM)",value=str(tr["start_time"]))
+                eend=st.text_input("End time (HH:MM)",value=str(tr["end_time"]))
+                esub=st.text_input("Subject",value=str(tr["subject"]))
+                eteach=st.text_input("Teacher",value=str(tr["teacher"]))
+                eroom=st.text_input("Room",value=str(tr["room"]))
+                if st.form_submit_button("Save timetable changes",type="primary"):
+                    try:
+                        datetime.strptime(estart,"%H:%M"); datetime.strptime(eend,"%H:%M")
+                        if eend<=estart: st.error("End time must be after start time.")
+                        else:
+                            with get_connection() as conn:
+                                conn.execute("UPDATE timetable_entries SET class_name=?,weekday=?,start_time=?,end_time=?,subject=?,teacher=?,room=? WHERE id=?",(ecls,eday,estart,eend,esub,eteach,eroom,tt_id)); conn.commit()
+                            notify("Timetable slot updated."); st.rerun()
+                    except ValueError: st.error("Enter times in HH:MM format.")
         else: st.info("No timetable slots added yet.")
 
 elif st.session_state.page == "Reports & Exports":
     page_header("INSIGHTS & EXPORTS", "Reports & Exports", "Download class rosters and consolidated academic summaries.", "▥")
-    if require_admin_access():
+    class_name, student, class_df = get_logged_in_student()
+    if student is not None and st.session_state.get("feature_access_mode") == "student":
+        st.markdown("### My academic summary")
+        st.metric("Overall percentage", f"{float(student.get('percentage', 0)):.1f}%")
+        st.metric("Academic status", str(student.get("status", "Under review")))
+        st.caption("Detailed reports and exports are available to authorized faculty in Manage.")
+    elif require_admin_access():
         cls=st.selectbox("Choose class",list(CLASS_CONFIG.keys()),key="report_class"); df=fetch_class_df(cls)
         a,b,c=st.columns(3); a.metric("Students",len(df)); b.metric("Class average",f"{df.percentage.mean():.1f}%" if not df.empty else "—"); c.metric("Fee pending",int((df.payment_status=='Unpaid').sum()) if not df.empty else 0)
         if not df.empty:
@@ -2729,8 +3050,22 @@ elif st.session_state.page == "Reports & Exports":
 
 elif st.session_state.page == "Alumni Management":
     page_header("COMMUNITY NETWORK", "Alumni Management", "Keep a searchable record of graduates and their career journeys.", "◎")
-    if require_admin_access():
+    class_name, student, _ = get_logged_in_student()
+    if student is not None and st.session_state.get("feature_access_mode") == "student":
+        with get_connection() as conn:
+            alumni = pd.read_sql_query("SELECT full_name,graduation_year,course,current_role,organization FROM alumni_records ORDER BY graduation_year DESC,full_name", conn)
+        st.markdown("### Alumni directory")
+        if alumni.empty: st.info("The alumni directory will appear here when published.")
+        else:
+            q = st.text_input("Search alumni by name, batch or organization", key="student_alumni_search")
+            if q: alumni = alumni[alumni.astype(str).apply(lambda c: c.str.contains(q, case=False, na=False)).any(axis=1)]
+            render_themed_dataframe(alumni, max_height=400)
+    elif require_admin_access():
         with get_connection() as conn: alumni=pd.read_sql_query("SELECT * FROM alumni_records ORDER BY graduation_year DESC,full_name",conn)
+        a1,a2,a3=st.columns(3)
+        a1.metric("Alumni profiles", len(alumni))
+        a2.metric("Graduation batches", int(alumni["graduation_year"].nunique()) if not alumni.empty else 0)
+        a3.metric("Organizations", int(alumni["organization"].nunique()) if not alumni.empty else 0)
         with st.form("alumni_add"):
             st.markdown("### Add an alumnus")
             nm=st.text_input("Full name"); reg=st.text_input("Register number"); yr=st.number_input("Graduation year",min_value=1990,max_value=2100,value=datetime.now().year); course=st.selectbox("Course",list(CLASS_CONFIG.keys())); email=st.text_input("Email"); role=st.text_input("Current role"); org=st.text_input("Organization")
@@ -2741,12 +3076,35 @@ elif st.session_state.page == "Alumni Management":
                 else: st.error("Full name is required.")
         search=st.text_input("Search alumni by name, course or organization")
         if search and not alumni.empty: alumni=alumni[alumni.astype(str).apply(lambda col: col.str.contains(search,case=False,na=False)).any(axis=1)]
-        if not alumni.empty: render_themed_dataframe(alumni.drop(columns=["id"]),max_height=350)
+        if not alumni.empty:
+            render_themed_dataframe(alumni.drop(columns=["id"]),max_height=350)
+            st.markdown("### Edit alumni profile")
+            alumni_id=st.selectbox("Select alumnus",alumni.id.tolist(),format_func=lambda i: alumni.loc[alumni.id==i,"full_name"].iloc[0],key="alumni_edit_select")
+            ar=alumni[alumni.id==alumni_id].iloc[0]
+            with st.form("alumni_edit_form"):
+                anm=st.text_input("Full name",value=str(ar["full_name"]))
+                areg=st.text_input("Register number",value=str(ar["register_no"] or ""))
+                ayr=st.number_input("Graduation year",min_value=1990,max_value=2100,value=int(ar["graduation_year"] or datetime.now().year))
+                acourse=st.selectbox("Course",list(CLASS_CONFIG.keys()),index=list(CLASS_CONFIG.keys()).index(ar["course"]) if ar["course"] in CLASS_CONFIG else 0)
+                aemail=st.text_input("Email",value=str(ar["email"] or ""))
+                arole=st.text_input("Current role",value=str(ar["current_role"] or ""))
+                aorg=st.text_input("Organization",value=str(ar["organization"] or ""))
+                if st.form_submit_button("Save alumni changes",type="primary"):
+                    with get_connection() as conn:
+                        conn.execute("UPDATE alumni_records SET full_name=?,register_no=?,graduation_year=?,course=?,email=?,current_role=?,organization=? WHERE id=?",(anm,areg,int(ayr),acourse,aemail,arole,aorg,alumni_id)); conn.commit()
+                    notify("Alumni profile updated."); st.rerun()
         else: st.info("No alumni profiles found yet.")
 
 elif st.session_state.page == "Academic Risk Alerts":
     page_header("STUDENT SUCCESS", "Academic Risk Alerts", "Identify students who may need early academic support and mentoring.", "⚑")
-    if require_admin_access():
+    class_name, student, _ = get_logged_in_student()
+    if student is not None and st.session_state.get("feature_access_mode") == "student":
+        st.markdown("### Academic support")
+        pct = float(student.get("percentage", 0) or 0)
+        if pct < 40: st.warning("Your current marks may benefit from additional academic support. Please speak with your class teacher.")
+        else: st.success("Keep up your progress. Contact your class teacher whenever you need academic support.")
+        st.caption("Individual academic risk classifications are private and reviewed by faculty.")
+    elif require_admin_access():
         cls=st.selectbox("Class",list(CLASS_CONFIG.keys()),key="risk_class"); df=fetch_class_df(cls)
         if not df.empty:
             subject_cols=[c[0] for c in CLASS_CONFIG[cls]["subjects"]]
