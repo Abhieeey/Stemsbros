@@ -1198,13 +1198,14 @@ def inject_theme_css(active_page: str, mode: str) -> None:
 
         /* Topper Zig-Zag Pinned Stage & Flying Paper Plane */
         .topper-flight-stage {{
-            position: relative; z-index: 2; width: 100%; max-width: 920px;
-            margin: 0 auto; padding: 36px 12px 24px 12px;
+            position: relative; z-index: 2; width: 100%; max-width: 1080px;
+            margin: 0 auto; padding: 64px 24px 58px 24px;
+            box-sizing: border-box; overflow: visible;
         }}
         .flight-path-svg {{
-            position: absolute; top: 90px; left: 50%; transform: translateX(-50%);
-            width: 82%; height: calc(100% - 140px); pointer-events: none; z-index: 1;
-            color: {accent_color}; opacity: 0.42;
+            position: absolute; top: 112px; left: 50%; transform: translateX(-50%);
+            width: 88%; height: calc(100% - 170px); pointer-events: none; z-index: 1;
+            color: {accent_color}; opacity: 0.56; overflow: visible;
         }}
         #stems-paper-plane {{
             position: absolute; top: 0; left: 50%; width: 66px; height: 66px;
@@ -1228,12 +1229,21 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             }}
         }}
 
-        .pin-card-wrap {{ position: relative; z-index: 3; width: 47%; margin-bottom: 24px; }}
-        .pin-card-wrap.pin-hero {{ width: 72%; margin: 0 auto 38px auto; transform: rotate(-1deg); }}
-        .pin-card-wrap.pin-right {{ margin-left: 52%; transform: rotate(3deg); }}
-        .pin-card-wrap.pin-left {{ margin-left: 1%; transform: rotate(-3deg); }}
-        .pin-card-outer {{ position: relative; background: {pin_outer_bg}; border: 1px solid {card_border}; border-radius: 22px; padding: 10px; box-shadow: 0 18px 40px {shadow_col}; }}
-        .pin-grommet {{ position: relative; z-index: 4; width: 18px; height: 18px; margin: 2px auto 8px auto; border-radius: 999px; background: radial-gradient(circle at 35% 35%, #5b6d63, #051F20 72%); border: 2.5px solid #8EB69B; box-shadow: inset 0 2px 3px rgba(0,0,0,0.7), 0 2px 4px rgba(0,0,0,0.2); }}
+        .pin-card-wrap {{ position: relative; z-index: 3; width: 47%; margin-bottom: 58px; }}
+        .pin-card-wrap.pin-hero {{ width: 72%; margin: 0 auto 58px auto; transform: rotate(0deg); }}
+        /* Side cards lean toward the centre dotted flight path by exactly 25 degrees. */
+        .pin-card-wrap.pin-right {{ margin-left: 52%; transform: rotate(-25deg); transform-origin: 50% 0%; }}
+        .pin-card-wrap.pin-left {{ margin-left: 1%; transform: rotate(25deg); transform-origin: 50% 0%; }}
+        .pin-card-outer {{ position: relative; background: {pin_outer_bg}; border: 1px solid {card_border}; border-radius: 22px; padding: 10px; box-shadow: 0 22px 48px {shadow_col}; }}
+        .pin-grommet {{ position: relative; z-index: 4; width: 20px; height: 20px; margin: 0 auto 9px auto; border-radius: 999px; background: radial-gradient(circle at 35% 35%, #8EB69B 0 12%, #5b6d63 28%, #051F20 76%); border: 2.5px solid #8EB69B; box-shadow: inset 0 2px 3px rgba(0,0,0,0.7), 0 2px 4px rgba(0,0,0,0.2); }}
+        .pin-card-wrap.pin-right .pin-grommet {{ margin-left: 12%; margin-right: auto; }}
+        .pin-card-wrap.pin-left .pin-grommet {{ margin-left: auto; margin-right: 12%; }}
+        .pin-card-wrap.pin-right .pin-grommet::after, .pin-card-wrap.pin-left .pin-grommet::after {{
+            content: ""; position: absolute; width: 0; height: 0; top: 5px;
+            border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+        }}
+        .pin-card-wrap.pin-right .pin-grommet::after {{ left: -13px; border-right: 10px solid #8EB69B; }}
+        .pin-card-wrap.pin-left .pin-grommet::after {{ right: -13px; border-left: 10px solid #8EB69B; }}
         .pin-card-inner {{ position: relative; background: {pin_inner_bg}; border-radius: 15px; padding: 18px 20px; overflow: hidden; border: 1px solid {glass_border}; }}
         .halftone-bg-svg {{ position: absolute; inset: 0; width: 100%; height: 100%; color: {halftone_col}; opacity: 0.13; pointer-events: none; z-index: 0; }}
         .pin-content {{ position: relative; z-index: 2; }}
@@ -1247,32 +1257,34 @@ def inject_theme_css(active_page: str, mode: str) -> None:
            Keep the pinned-card design on phones while preventing horizontal clipping. */
         @media (max-width: 800px) {{
             .topper-flight-stage {{
-                width: 100%; max-width: 100%; padding: 22px 0 14px; margin: 0 auto;
+                width: 100%; max-width: 100%; padding: 46px 0 34px; margin: 0 auto;
                 overflow: visible; box-sizing: border-box;
             }}
             .flight-path-svg {{
-                display: block !important; width: 96%; height: calc(100% - 70px);
-                top: 54px; opacity: .32;
+                display: block !important; width: 100%; height: calc(100% - 100px);
+                top: 72px; opacity: .42;
             }}
             #stems-paper-plane {{
                 display: block !important; width: 42px; height: 42px;
                 margin-left: -21px; top: 0; opacity: .9;
             }}
             .pin-card-wrap {{
-                width: 78% !important; max-width: 78% !important;
-                margin-bottom: 28px !important; box-sizing: border-box;
+                width: 76% !important; max-width: 76% !important;
+                margin-bottom: 48px !important; box-sizing: border-box;
             }}
             .pin-card-wrap.pin-hero {{
                 width: 88% !important; max-width: 88% !important;
-                margin: 0 auto 34px auto !important; transform: rotate(-1deg) !important;
+                margin: 0 auto 48px auto !important; transform: rotate(0deg) !important;
             }}
             .pin-card-wrap.pin-right {{
-                margin-left: 18% !important; transform: rotate(1.8deg) !important;
+                margin-left: 22% !important; transform: rotate(-25deg) !important; transform-origin: 50% 0% !important;
             }}
             .pin-card-wrap.pin-left {{
-                margin-left: 2% !important; transform: rotate(-1.8deg) !important;
+                margin-left: 2% !important; transform: rotate(25deg) !important; transform-origin: 50% 0% !important;
             }}
             .pin-card-outer {{ width: 100%; box-sizing: border-box; padding: 8px; border-radius: 18px; }}
+            .pin-card-wrap.pin-right .pin-grommet {{ margin-left: 12%; margin-right: auto; }}
+            .pin-card-wrap.pin-left .pin-grommet {{ margin-left: auto; margin-right: 12%; }}
             .pin-card-inner {{ padding: 15px 14px; border-radius: 13px; }}
             .pin-num {{ font-size: .75rem; line-height: 1.4; }}
             .pin-dept {{ font-size: .98rem; overflow-wrap: anywhere; }}
