@@ -1219,13 +1219,13 @@ def inject_theme_css(active_page: str, mode: str) -> None:
         /* Topper Zig-Zag Pinned Stage & Flying Paper Plane */
         .topper-flight-stage {{
             position: relative; z-index: 2; width: 100%; max-width: 1120px;
-            margin: 0 auto; padding: 130px 28px 150px 28px;
-            box-sizing: border-box; overflow: visible; min-height: 760px;
+            margin: 0 auto; padding: 100px 28px 110px 28px;
+            box-sizing: border-box; overflow: visible; min-height: 620px;
         }}
         .flight-path-svg {{
-            position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
-            width: 100%; height: calc(100% - 140px); pointer-events: none; z-index: 1;
-            color: {accent_color}; opacity: 0.72; overflow: visible;
+            position: absolute; inset: 0; left: 0; transform: none;
+            width: 100%; height: 100%; pointer-events: none; z-index: 1;
+            color: {accent_color}; opacity: 0.68; overflow: visible;
         }}
         #stems-paper-plane {{
             position: absolute; top: 0; left: 50%; width: 66px; height: 66px;
@@ -1249,73 +1249,69 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             }}
         }}
 
-        .pin-card-wrap {{ position: relative; z-index: 3; width: 42%; margin-bottom: 145px; }}
-        /* First student (Overall Topper) stays flat; others tilt 10° inward toward the wavy line. */
-        .pin-card-wrap.pin-hero {{
-            width: 72%; max-width: 760px; margin: 0 auto 145px auto;
-            transform: rotate(0deg); transform-origin: 50% 0%;
+        .pin-card-wrap {{ position: relative; z-index: 3; width: 60%; margin-bottom: 150px; }}
+        /* Hanging roadmap tags: each card leans inward toward the dotted route. */
+        .pin-card-wrap.pin-hero {{ width: 72%; max-width: 760px; margin: 0 auto 112px auto; transform: rotate(0deg); transform-origin: 50% 0%; }}
+        .pin-card-wrap.pin-right {{ margin-left: 40%; transform: rotate(-10deg); transform-origin: 50% 0%; }}
+        .pin-card-wrap.pin-left {{ margin-left: 0%; transform: rotate(10deg); transform-origin: 50% 0%; }}
+        /* First overall topper (BCA Karthik) stays centered and upright. */
+        .pin-card-wrap.pin-hero.pin-right {{ width: 72%; max-width: 760px; margin: 0 auto 150px auto; transform: rotate(0deg); }}
+        .pin-card-outer {{ position: relative; background: {pin_outer_bg}; border: 1px solid {card_border}; border-radius: 22px; padding: 10px; box-shadow: 0 22px 48px {shadow_col}; }}
+        .pin-grommet {{ position: relative; z-index: 4; width: 22px; height: 22px; margin: 0 auto 12px auto; border-radius: 999px; background: radial-gradient(circle, #061b1a 0 38%, #8EB69B 42% 57%, #315c4c 62% 100%); border: 2px solid #8EB69B; box-shadow: 0 3px 9px rgba(0,0,0,.32); }}
+        /* Pin point is centered on every card; the route is drawn through these centers. */
+        .pin-card-wrap .pin-grommet {{ margin-left: auto; margin-right: auto; }}
+        .pin-card-wrap.pin-right .pin-grommet::after, .pin-card-wrap.pin-left .pin-grommet::after {{
+            content: ""; position: absolute; width: 0; height: 0; top: 5px;
+            border-top: 5px solid transparent; border-bottom: 5px solid transparent;
         }}
-        .pin-card-wrap.pin-right {{
-            margin-left: 36%; transform: rotate(-10deg); transform-origin: 50% 0%;
-        }}
-        .pin-card-wrap.pin-left {{
-            margin-left: 22%; transform: rotate(10deg); transform-origin: 50% 0%;
-        }}
-        .pin-card-outer {{
-            position: relative; background: {pin_outer_bg}; border: 1px solid {card_border};
-            border-radius: 22px; padding: 12px; box-shadow: 0 22px 48px {shadow_col};
-        }}
-        /* Pin point strictly centered at the top of every card so it sits on the wavy line. */
-        .pin-grommet {{
-            position: relative; z-index: 4; width: 24px; height: 24px;
-            margin: 0 auto 14px auto !important; border-radius: 999px;
-            background: radial-gradient(circle, #061b1a 0 38%, #8EB69B 42% 57%, #315c4c 62% 100%);
-            border: 2px solid #8EB69B; box-shadow: 0 3px 9px rgba(0,0,0,.32);
-        }}
-        .pin-card-inner {{
-            position: relative; background: {pin_inner_bg}; border-radius: 15px;
-            padding: 24px 26px; overflow: hidden; border: 1px solid {glass_border};
-        }}
+        .pin-card-wrap.pin-right .pin-grommet::after {{ left: -13px; border-right: 10px solid #8EB69B; }}
+        .pin-card-wrap.pin-left .pin-grommet::after {{ right: -13px; border-left: 10px solid #8EB69B; }}
+        .pin-card-inner {{ position: relative; background: {pin_inner_bg}; border-radius: 15px; padding: 18px 20px; overflow: hidden; border: 1px solid {glass_border}; }}
         .halftone-bg-svg {{ position: absolute; inset: 0; width: 100%; height: 100%; color: {halftone_col}; opacity: 0.13; pointer-events: none; z-index: 0; }}
         .pin-content {{ position: relative; z-index: 2; }}
-        .pin-num {{ font-size: 0.85rem; font-weight: 800; color: {accent_color}; letter-spacing: 0.04em; margin-bottom: 4px; }}
-        .pin-dept {{ font-size: 1.08rem; font-weight: 800; color: {text_main}; margin-bottom: 6px; }}
-        .pin-stu {{ font-size: 1rem; font-weight: 700; color: {text_main}; margin-bottom: 2px; }}
-        .pin-meta {{ font-size: 0.78rem; color: {text_muted}; margin-bottom: 12px; }}
-        .pin-score-pill {{ display: inline-block; background: {cta_bg}; color: {cta_fg}; border-radius: 999px; padding: 5px 14px; font-size: 0.8rem; font-weight: 700; }}
+        .pin-num {{ font-size: 0.85rem; font-weight: 800; color: {accent_color}; letter-spacing: 0.04em; margin-bottom: 2px; }}
+        .pin-dept {{ font-size: 1.05rem; font-weight: 800; color: {text_main}; margin-bottom: 4px; }}
+        .pin-stu {{ font-size: 0.96rem; font-weight: 700; color: {text_main}; }}
+        .pin-meta {{ font-size: 0.76rem; color: {text_muted}; margin-bottom: 8px; }}
+        .pin-score-pill {{ display: inline-block; background: {cta_bg}; color: {cta_fg}; border-radius: 999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; }}
 
-        /* Responsive zig-zag College & Department Topper cards. */
+        /* Responsive zig-zag College & Department Topper cards.
+           Keep the pinned-card design on phones while preventing horizontal clipping. */
         @media (max-width: 800px) {{
             .topper-flight-stage {{
-                width: 100%; max-width: 100%; padding: 92px 0 96px; margin: 0 auto;
+                width: 100%; max-width: 100%; padding: 76px 0 70px; margin: 0 auto;
                 overflow: visible; box-sizing: border-box; min-height: 0;
             }}
             .flight-path-svg {{
-                display: block !important; width: 100%; height: calc(100% - 100px);
-                top: 48px; opacity: .60;
+                display: block !important; width: 100%; height: 100%;
+                top: 0; opacity: .68;
             }}
             #stems-paper-plane {{
                 display: block !important; width: 42px; height: 42px;
                 margin-left: -21px; top: 0; opacity: .9;
             }}
             .pin-card-wrap {{
-                width: 78% !important; max-width: 78% !important;
-                margin-bottom: 112px !important; box-sizing: border-box;
+                width: 88% !important; max-width: 88% !important;
+                margin-bottom: 132px !important; box-sizing: border-box;
             }}
             .pin-card-wrap.pin-hero {{
-                width: 86% !important; max-width: 86% !important;
-                margin: 0 auto 112px auto !important;
+                width: 88% !important; max-width: 88% !important;
+                margin: 0 auto 132px auto !important;
                 transform: rotate(0deg) !important; transform-origin: 50% 0% !important;
             }}
             .pin-card-wrap.pin-right {{
-                margin-left: 16% !important; transform: rotate(-10deg) !important; transform-origin: 50% 0% !important;
+                margin-left: 12% !important; transform: rotate(-10deg) !important; transform-origin: 50% 0% !important;
             }}
             .pin-card-wrap.pin-left {{
-                margin-left: 6% !important; transform: rotate(10deg) !important; transform-origin: 50% 0% !important;
+                margin-left: 0% !important; transform: rotate(10deg) !important; transform-origin: 50% 0% !important;
             }}
-            .pin-card-outer {{ width: 100%; box-sizing: border-box; padding: 10px; border-radius: 18px; }}
-            .pin-grommet {{ margin: 0 auto 12px auto !important; }}
-            .pin-card-inner {{ padding: 18px 16px; border-radius: 13px; }}
+            .pin-card-wrap.pin-hero.pin-right {{
+                width: 88% !important; max-width: 88% !important;
+                margin: 0 auto 132px auto !important; transform: rotate(0deg) !important;
+            }}
+            .pin-card-outer {{ width: 100%; box-sizing: border-box; padding: 8px; border-radius: 18px; }}
+            .pin-card-wrap .pin-grommet {{ margin-left: auto; margin-right: auto; }}
+            .pin-card-inner {{ padding: 15px 14px; border-radius: 13px; }}
             .pin-num {{ font-size: .75rem; line-height: 1.4; }}
             .pin-dept {{ font-size: .98rem; overflow-wrap: anywhere; }}
             .pin-stu {{ font-size: .94rem; overflow-wrap: anywhere; }}
@@ -1323,11 +1319,10 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             .pin-score-pill {{ font-size: .75rem; white-space: normal; }}
         }}
         @media (max-width: 380px) {{
-            .pin-card-wrap {{ width: 82% !important; max-width: 82% !important; }}
-            .pin-card-wrap.pin-right {{ margin-left: 12% !important; }}
-            .pin-card-wrap.pin-left {{ margin-left: 6% !important; }}
+            .pin-card-wrap {{ width: 88% !important; max-width: 88% !important; }}
+            .pin-card-wrap.pin-right {{ margin-left: 18% !important; }}
             .pin-card-wrap.pin-hero {{ margin-left: auto !important; margin-right: auto !important; }}
-            .pin-card-inner {{ padding: 15px 13px; }}
+            .pin-card-inner {{ padding: 13px 11px; }}
             .pin-meta {{ font-size: .68rem; }}
         }}
 
@@ -1550,10 +1545,11 @@ def inject_theme_css(active_page: str, mode: str) -> None:
             .st-key-hero_behind_wrap {{ top: 76px !important; }}
             .st-key-event_glass_col, .st-key-liquid_panel {{ margin-top: 38px !important; }}
             .st-key-liquid_welcome, .st-key-liquid_panel, .st-key-event_glass_col {{ padding: 20px 16px !important; border-radius: 20px !important; }}
-            .pin-card-wrap {{ width: 84% !important; }}
+            .pin-card-wrap {{ width: 88% !important; }}
             .pin-card-wrap.pin-hero {{ width: 96% !important; }}
-            .pin-card-wrap.pin-right {{ margin-left: 15% !important; transform: rotate(2deg) !important; }}
-            .pin-card-wrap.pin-left {{ margin-left: 1% !important; transform: rotate(-2deg) !important; }}
+            .pin-card-wrap.pin-right {{ margin-left: 12% !important; transform: rotate(-10deg) !important; }}
+            .pin-card-wrap.pin-left {{ margin-left: 0% !important; transform: rotate(10deg) !important; }}
+            .pin-card-wrap.pin-hero.pin-right {{ margin-left: auto !important; margin-right: auto !important; transform: rotate(0deg) !important; }}
             #stems-paper-plane {{ width: 52px; height: 52px; margin-left: -26px; }}
             .footer-grid {{ grid-template-columns: 1fr !important; gap: 14px !important; }}
         }}
@@ -1910,13 +1906,13 @@ if st.session_state.page == "Home":
             unsafe_allow_html=True,
         )
 
-    # Toppers Section: Plane starts on top of Karthik BCA and stops at the final topper card
+    # Toppers Section: Plane starts on top of Karthik BCA and stops at Psychology Student
     st.markdown('<div class="arch-divider"><span class="arch-pill">College &amp; Department Toppers</span></div>', unsafe_allow_html=True)
 
     pin_cards_html = []
     if overall_topper:
         pin_cards_html.append(
-            f'<div id="topper-card-start" class="pin-card-wrap pin-hero">'
+            f'<div id="topper-card-start" class="pin-card-wrap pin-hero pin-right">'
             f'<div class="pin-card-outer"><div class="pin-grommet"></div>'
             f'<div class="pin-card-inner">{HALFTONE_BG_SVG}<div class="pin-content">'
             f'<div class="pin-num">🏆 00 &bull; OVERALL COLLEGE TOPPER</div>'
@@ -1936,27 +1932,28 @@ if st.session_state.page == "Home":
             '</div></div></div></div>'
         )
 
-    # Deduplicate by both register number and normalized student name so no student repeats
+    # Avoid showing the overall college topper again in the department list,
+    # and guard against duplicate register numbers returned across class tables.
     unique_department_toppers = []
-    seen_topper_regs = set()
-    seen_topper_names = set()
-    if overall_topper:
-        overall_reg = str(overall_topper.get("register_no", "")).strip().upper()
-        overall_name = re.sub(r"\s+", " ", str(overall_topper.get("student_name", "")).strip().lower())
-        if overall_reg:
-            seen_topper_regs.add(overall_reg)
-        if overall_name:
-            seen_topper_names.add(overall_name)
-
+    seen_topper_keys = set()
+    overall_reg = str(overall_topper.get("register_no", "")).strip().upper() if overall_topper else ""
+    overall_name_key = (
+        str(overall_topper.get("class_name", "")).strip().casefold(),
+        str(overall_topper.get("student_name", "")).strip().casefold(),
+    ) if overall_topper else None
     for item in class_toppers:
         reg_key = str(item.get("register_no", "")).strip().upper()
-        name_key = re.sub(r"\s+", " ", str(item.get("student_name", "")).strip().lower())
-        if (not reg_key and not name_key) or (reg_key in seen_topper_regs) or (name_key in seen_topper_names):
+        name_key = (
+            str(item.get("class_name", "")).strip().casefold(),
+            str(item.get("student_name", "")).strip().casefold(),
+        )
+        # Use register number where available; otherwise use class + student name.
+        dedupe_key = ("reg", reg_key) if reg_key else ("name",) + name_key
+        if (reg_key and reg_key == overall_reg) or (overall_name_key and name_key == overall_name_key):
             continue
-        if reg_key:
-            seen_topper_regs.add(reg_key)
-        if name_key:
-            seen_topper_names.add(name_key)
+        if dedupe_key in seen_topper_keys:
+            continue
+        seen_topper_keys.add(dedupe_key)
         unique_department_toppers.append(item)
 
     total_cls_top = len(unique_department_toppers)
@@ -1978,11 +1975,9 @@ if st.session_state.page == "Home":
         )
 
     curved_trail_svg = (
-        '<svg viewBox="0 0 600 1000" preserveAspectRatio="none" class="flight-path-svg">'
-        '<path d="M300,10 C425,72 425,138 300,200 C175,262 175,328 300,390 '
-        'C425,452 425,518 300,580 C175,642 175,708 300,770 '
-        'C425,832 425,910 300,990" '
-        'fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="10 10" stroke-linecap="round"/>'
+        '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="flight-path-svg" aria-hidden="true">'
+        '<path id="topper-wavy-route" d="M500,0 C500,120 610,150 610,280 S390,430 390,560 S610,710 610,850" '
+        'fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="3 12" stroke-linecap="round" stroke-linejoin="round"/>'
         '</svg>'
     )
 
@@ -2009,6 +2004,32 @@ if st.session_state.page == "Home":
                     const endCard = pDoc.getElementById("topper-card-end");
                     if (!stage || !plane || !startCard || !endCard) return;
                     plane.style.animation = "none";
+
+                    // Draw one smooth, perfectly continuous dotted wave through
+                    // the center of every card's pin point (including the first card).
+                    const routePath = pDoc.getElementById("topper-wavy-route");
+                    const updateRoute = () => {
+                        if (!routePath) return;
+                        const stageRect = stage.getBoundingClientRect();
+                        const pins = Array.from(stage.querySelectorAll(".pin-grommet"));
+                        if (pins.length < 2) return;
+                        const pts = pins.map(pin => {
+                            const r = pin.getBoundingClientRect();
+                            return {
+                                x: r.left + r.width / 2 - stageRect.left,
+                                y: r.top + r.height / 2 - stageRect.top
+                            };
+                        });
+                        let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+                        for (let i = 0; i < pts.length - 1; i++) {
+                            const a = pts[i], b = pts[i + 1];
+                            const midY = (a.y + b.y) / 2;
+                            d += ` C ${a.x.toFixed(1)} ${midY.toFixed(1)}, ${b.x.toFixed(1)} ${midY.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+                        }
+                        routePath.setAttribute("d", d);
+                        const svg = routePath.ownerSVGElement;
+                        svg.setAttribute("viewBox", `0 0 ${stageRect.width.toFixed(1)} ${stageRect.height.toFixed(1)}`);
+                    };
 
                     const updatePlane = () => {
                         const stageRect = stage.getBoundingClientRect();
@@ -2064,7 +2085,13 @@ if st.session_state.page == "Home":
                     };
                     pWin.addEventListener("scroll", pWin.__stemsFlightScrollHandler, true);
                     pWin.addEventListener("resize", pWin.__stemsFlightScrollHandler);
+                    updateRoute();
                     updatePlane();
+                    if (pWin.ResizeObserver) {
+                        if (pWin.__stemsTopperResizeObserver) pWin.__stemsTopperResizeObserver.disconnect();
+                        pWin.__stemsTopperResizeObserver = new pWin.ResizeObserver(() => updateRoute());
+                        pWin.__stemsTopperResizeObserver.observe(stage);
+                    }
                 };
                 setTimeout(setupFlight, 90);
             } catch (err) {}
